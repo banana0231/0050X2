@@ -1,0 +1,1983 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>正2再平衡計算機 V5｜跨平台雲端同步版</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;600;700;900&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;700&display=swap');
+
+  :root{
+    --ink:#1c1a17;
+    --paper:#f3eee4;
+    --paper-soft:#ece4d4;
+    --red:#a8332a;
+    --red-deep:#7c241d;
+    --green:#2f6b4f;
+    --green-deep:#1f4d38;
+    --gold:#b8862f;
+    --line:#c9bda3;
+    --line-soft:#dcd3bd;
+    --white:#fffdf8;
+    --blue:#264f86;
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'Noto Sans TC', sans-serif;
+    line-height:1.6;
+    padding:0 0 80px;
+  }
+
+  .wrap{max-width:920px;margin:0 auto;padding:0 20px;}
+
+  /* ===== Header ===== */
+  header{
+    background:var(--ink);
+    color:var(--paper);
+    padding:48px 20px 40px;
+    position:relative;
+    overflow:hidden;
+  }
+  header::before{
+    content:"";
+    position:absolute;
+    top:-40%;right:-10%;
+    width:480px;height:480px;
+    background:radial-gradient(circle, rgba(168,51,42,0.35), transparent 70%);
+    pointer-events:none;
+  }
+  header::after{
+    content:"";
+    position:absolute;
+    bottom:-40%;left:-10%;
+    width:420px;height:420px;
+    background:radial-gradient(circle, rgba(47,107,79,0.3), transparent 70%);
+    pointer-events:none;
+  }
+  .header-inner{max-width:920px;margin:0 auto;position:relative;z-index:1;}
+  .eyebrow{
+    font-family:'JetBrains Mono', monospace;
+    font-size:12px;
+    letter-spacing:0.18em;
+    color:#c9bda3;
+    text-transform:uppercase;
+    margin-bottom:14px;
+  }
+  h1{
+    font-family:'Noto Serif TC', serif;
+    font-weight:900;
+    font-size:clamp(28px,5vw,42px);
+    margin:0 0 12px;
+    letter-spacing:0.01em;
+  }
+  .accent-pair{
+    display:inline-flex;
+    align-items:center;
+    gap:10px;
+  }
+  .accent-pair .vs{
+    font-family:'JetBrains Mono', monospace;
+    font-size:0.5em;
+    color:var(--gold);
+    font-weight:400;
+  }
+  header p.lede{
+    font-size:15px;
+    color:#d9d0bb;
+    line-height:1.65;
+    max-width:none;
+    margin:0;
+  }
+
+  /* ===== Section shell ===== */
+  section{padding:44px 0;border-bottom:1px solid var(--line);}
+  section:last-of-type{border-bottom:none;}
+  .section-head{
+    display:flex;
+    align-items:baseline;
+    gap:14px;
+    margin-bottom:24px;
+  }
+  .section-num{
+    font-family:'JetBrains Mono', monospace;
+    font-size:13px;
+    color:var(--red);
+    border:1px solid var(--red);
+    border-radius:100px;
+    padding:3px 10px;
+    flex-shrink:0;
+  }
+  .section-head h2{
+    font-family:'Noto Serif TC', serif;
+    font-size:22px;
+    font-weight:700;
+    margin:0;
+  }
+  .section-sub{
+    font-size:13px;
+    color:#8a8071;
+    margin:-14px 0 24px 0;
+    line-height:1.65;
+    max-width:none;
+  }
+
+  /* ===== Form grid ===== */
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+  @media (max-width:640px){.grid2{grid-template-columns:1fr;}}
+
+  .field{
+    background:var(--white);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:14px 16px;
+  }
+  .field label{
+    display:block;
+    font-size:12.5px;
+    color:#6b6155;
+    margin-bottom:6px;
+    font-weight:500;
+  }
+  .field .unit-row{display:flex;align-items:baseline;gap:6px;}
+  .field input{
+    border:none;
+    background:transparent;
+    font-family:'JetBrains Mono', monospace;
+    font-size:19px;
+    font-weight:700;
+    color:var(--ink);
+    width:100%;
+    outline:none;
+  }
+  .field .unit{font-size:13px;color:#8a8071;white-space:nowrap;}
+  .field.tone-red{border-left:3px solid var(--red);}
+  .field.tone-green{border-left:3px solid var(--green);}
+
+  .field-note{font-size:12.5px;color:#8a8071;margin-top:8px;line-height:1.6;}
+
+  /* slider */
+  .slider-field{
+    background:var(--white);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:16px 18px;
+    margin-top:14px;
+  }
+  .slider-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px;}
+  .slider-head label{font-size:12.5px;color:#6b6155;font-weight:500;}
+  .slider-head .val{font-family:'JetBrains Mono', monospace;font-size:18px;font-weight:700;color:var(--red);}
+  input[type=range]{
+    width:100%;
+    -webkit-appearance:none;
+    height:6px;
+    border-radius:4px;
+    background:linear-gradient(to right, var(--red) 0%, var(--gold) 50%, var(--green) 100%);
+    outline:none;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;
+    width:20px;height:20px;
+    border-radius:50%;
+    background:var(--ink);
+    border:3px solid var(--white);
+    box-shadow:0 1px 4px rgba(0,0,0,0.3);
+    cursor:pointer;
+  }
+  input[type=range]::-moz-range-thumb{
+    width:20px;height:20px;border-radius:50%;
+    background:var(--ink);border:3px solid var(--white);
+    box-shadow:0 1px 4px rgba(0,0,0,0.3);cursor:pointer;
+  }
+
+  /* fee inputs row */
+  .fee-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-top:14px;}
+  @media (max-width:640px){.fee-row{grid-template-columns:1fr;}}
+
+  /* ===== Dynamic stock row ===== */
+  .stock-table{
+    background:var(--white);
+    border:1px solid var(--line);
+    border-radius:10px;
+    overflow:hidden;
+  }
+  .stock-row{
+    display:grid;
+    grid-template-columns:1.05fr .85fr .9fr 1.05fr .9fr 1.1fr 32px;
+    gap:8px;
+    align-items:center;
+    padding:10px 12px;
+    border-bottom:1px solid var(--line-soft);
+  }
+  .stock-row:last-child{border-bottom:none;}
+  .stock-row.header-row{
+    background:var(--paper-soft);
+    font-size:11px;
+    color:#8a8071;
+    font-family:'JetBrains Mono', monospace;
+    text-transform:uppercase;
+    letter-spacing:0.05em;
+    padding:8px 12px;
+  }
+  .stock-row input{
+    border:1px solid var(--line-soft);
+    border-radius:6px;
+    background:var(--paper);
+    font-family:'JetBrains Mono', monospace;
+    font-size:13.5px;
+    font-weight:600;
+    color:var(--ink);
+    width:100%;
+    padding:7px 8px;
+    outline:none;
+  }
+  .stock-row input:focus{border-color:var(--gold);}
+  .stock-row input.ticker-input{font-weight:700;}
+  .stock-row .row-cost{
+    font-family:'JetBrains Mono', monospace;
+    font-size:13.5px;
+    font-weight:700;
+    text-align:right;
+    color:var(--ink);
+  }
+  .stock-row .row-mv{
+    font-family:'JetBrains Mono', monospace;
+    font-size:13.5px;
+    font-weight:700;
+    text-align:right;
+    color:var(--green-deep);
+  }
+  .tone-red-row .row-mv{color:var(--red-deep);}
+  .stock-row .row-del{
+    width:26px;height:26px;
+    border-radius:50%;
+    border:1px solid var(--line);
+    background:var(--white);
+    color:#9a9082;
+    font-size:14px;
+    line-height:1;
+    cursor:pointer;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    transition:all 0.15s;
+  }
+  .stock-row .row-del:hover{background:var(--red);color:var(--white);border-color:var(--red);}
+
+  .add-stock-btn{
+    width:100%;
+    margin-top:10px;
+    padding:11px;
+    border:1.5px dashed var(--line);
+    border-radius:10px;
+    background:transparent;
+    color:#6b6155;
+    font-family:'Noto Sans TC', sans-serif;
+    font-size:13.5px;
+    font-weight:500;
+    cursor:pointer;
+    transition:all 0.15s;
+  }
+  .add-stock-btn:hover{border-color:var(--gold);color:var(--gold);background:rgba(184,134,47,0.06);}
+
+  @media (max-width:640px){
+    .stock-row{grid-template-columns:1fr 1fr;grid-template-areas:"ticker ticker" "shares costavg" "costamt price" "mv del";row-gap:6px;}
+    .stock-row.header-row{display:none;}
+    .stock-row > input.ticker-input{grid-area:ticker;}
+    .stock-row > input.shares-input{grid-area:shares;}
+    .stock-row > input.costavg-input{grid-area:costavg;}
+    .stock-row > .row-cost{grid-area:costamt;}
+    .stock-row > .price-cell{grid-area:price;}
+    .stock-row > input.price-input{grid-area:price;}
+    .stock-row > .row-mv{grid-area:mv;}
+    .stock-row > .row-del{grid-area:del;justify-self:end;}
+  }
+
+  .group-label{
+    font-family:'Noto Sans TC', sans-serif;
+    font-size:15px;
+    font-weight:700;
+    letter-spacing:0.02em;
+    color:var(--ink);
+    margin:28px 0 14px;
+    display:flex;
+    align-items:center;
+    gap:12px;
+  }
+  .group-label::before{
+    content:"";
+    width:4px;
+    height:15px;
+    border-radius:2px;
+    background:var(--gold);
+    flex-shrink:0;
+  }
+  .group-label::after{content:"";flex:1;height:1px;background:var(--line-soft);}
+  .group-label:first-of-type{margin-top:0;}
+
+  .subtotal-pill{
+    display:inline-flex;
+    align-items:baseline;
+    gap:6px;
+    background:var(--paper-soft);
+    border-radius:100px;
+    padding:5px 14px;
+    font-size:12px;
+    color:#6b6155;
+    margin-top:10px;
+  }
+  .subtotal-pill .mono{font-family:'JetBrains Mono', monospace;font-weight:700;color:var(--ink);}
+
+  /* ===== 小計統計卡 ===== */
+  .subtotal-stats{
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    gap:8px;
+    margin-top:8px;
+    margin-bottom:4px;
+  }
+  @media (max-width:640px){.subtotal-stats{grid-template-columns:1fr 1fr;}}
+  .stat-cell{
+    background:var(--white);
+    border:1px solid var(--line-soft);
+    border-radius:8px;
+    padding:9px 12px;
+    display:flex;
+    flex-direction:column;
+    gap:3px;
+  }
+  .stat-label{font-size:11px;color:#8a8071;letter-spacing:0.02em;}
+  .stat-value{font-family:'JetBrains Mono', monospace;font-size:14px;font-weight:700;color:var(--ink);}
+  .stat-value.pnl-pos{color:var(--red-deep);}
+  .stat-value.pnl-neg{color:var(--green-deep);}
+
+  #grandTotalStats .subtotal-stats{margin-top:6px;}
+  #grandTotalStats .stat-cell{
+    background:var(--ink);
+    border-color:var(--ink);
+  }
+  #grandTotalStats .stat-label{color:#b8ad97;}
+  #grandTotalStats .stat-value{color:var(--white);font-size:16px;}
+  #grandTotalStats .stat-value.pnl-pos{color:#e89a8f;}
+  #grandTotalStats .stat-value.pnl-neg{color:#7fcca8;}
+
+  .fx-field{
+    background:var(--white);
+    border:1px solid var(--gold);
+    border-radius:10px;
+    padding:12px 16px;
+    margin:14px 0;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    flex-wrap:wrap;
+  }
+  .fx-field label{font-size:12.5px;color:#6b6155;font-weight:500;}
+  .fx-field input{
+    border:1px solid var(--line-soft);
+    border-radius:6px;
+    background:var(--paper);
+    font-family:'JetBrains Mono', monospace;
+    font-size:15px;
+    font-weight:700;
+    color:var(--ink);
+    width:95px;
+    padding:5px 8px;
+    outline:none;
+    text-align:right;
+  }
+
+  .exposure-card{
+    background:linear-gradient(135deg, var(--ink), #2d2a24);
+    border-radius:14px;
+    padding:22px 24px;
+    margin-top:16px;
+    color:var(--paper);
+    position:relative;
+    overflow:hidden;
+  }
+  .exposure-card::before{
+    content:"";
+    position:absolute;
+    top:-30%;right:-15%;
+    width:280px;height:280px;
+    background:radial-gradient(circle, rgba(184,134,47,0.25), transparent 70%);
+    pointer-events:none;
+  }
+  .exposure-card .exp-label{
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px;
+    letter-spacing:0.12em;
+    text-transform:uppercase;
+    color:var(--gold);
+    margin-bottom:10px;
+    position:relative;
+    z-index:1;
+  }
+  .exposure-card .exp-main{
+    display:flex;
+    align-items:baseline;
+    gap:14px;
+    flex-wrap:wrap;
+    position:relative;
+    z-index:1;
+  }
+  .exposure-card .exp-value{
+    font-family:'JetBrains Mono', monospace;
+    font-size:36px;
+    font-weight:700;
+    color:var(--white);
+  }
+  .exposure-card .exp-multiplier{
+    font-family:'JetBrains Mono', monospace;
+    font-size:16px;
+    color:#c9bda3;
+  }
+  .exposure-card .exp-breakdown{
+    margin-top:14px;
+    font-size:12px;
+    color:#b8ad97;
+    line-height:1.7;
+    position:relative;
+    z-index:1;
+  }
+  .exposure-card .exp-breakdown .mono{font-family:'JetBrains Mono', monospace;color:#dcd3bd;}
+
+  /* ===== Save Bar & Cloud Sync Drawer ===== */
+  .save-bar{
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+    background:var(--white);
+    border:1px solid var(--line);
+    border-radius:12px;
+    padding:14px 16px;
+    margin-bottom:24px;
+  }
+  .save-bar-top{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    flex-wrap:wrap;
+  }
+  .save-status{
+    font-size:12.5px;
+    color:#8a8071;
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .save-status .dot{
+    width:8px;height:8px;
+    border-radius:50%;
+    background:#9a9082;
+    flex-shrink:0;
+  }
+  .save-status.saved .dot{background:var(--green);}
+  .save-status.saved{color:var(--green-deep);font-weight:500;}
+  .save-status.syncing .dot{background:var(--blue);animation:pulse 1s infinite;}
+  .save-status.syncing{color:var(--blue);}
+  .save-status.unsaved .dot{background:var(--gold);}
+  .save-status.unavailable .dot{background:var(--red);}
+  .save-status.unavailable{color:var(--red-deep);}
+  .save-status.savedlocal .dot{background:var(--gold);}
+  .save-status.savedlocal{color:#8a6a1f;}
+
+  @keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.35;}}
+
+  .save-btn{
+    font-family:'Noto Sans TC', sans-serif;
+    font-size:13px;
+    font-weight:700;
+    color:var(--white);
+    background:var(--ink);
+    border:none;
+    border-radius:8px;
+    padding:8px 14px;
+    cursor:pointer;
+    transition:opacity 0.15s;
+  }
+  .save-btn:hover{opacity:0.85;}
+  .save-btn.cloud-toggle{
+    background:var(--blue);
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+  }
+
+  .cloud-drawer{
+    display:none;
+    background:var(--paper);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:16px;
+    margin-top:4px;
+  }
+  .cloud-drawer.open{display:block;}
+  .cloud-drawer-head{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    flex-wrap:wrap;
+    gap:8px;
+    margin-bottom:12px;
+  }
+  .cloud-drawer-title{
+    font-size:14px;
+    font-weight:700;
+    color:var(--ink);
+  }
+  .cloud-tabs{
+    display:flex;
+    gap:6px;
+    flex-wrap:wrap;
+    margin-bottom:12px;
+  }
+  .cloud-tab{
+    font-family:'Noto Sans TC', sans-serif;
+    font-size:12px;
+    font-weight:700;
+    padding:6px 12px;
+    border-radius:6px;
+    border:1px solid var(--line);
+    background:var(--white);
+    color:#6b6155;
+    cursor:pointer;
+  }
+  .cloud-tab.active{
+    background:var(--ink);
+    color:var(--white);
+    border-color:var(--ink);
+  }
+  .cloud-pane{display:none;}
+  .cloud-pane.active{display:block;}
+
+  .cloud-grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:10px;
+    margin-bottom:10px;
+  }
+  @media (max-width:640px){.cloud-grid{grid-template-columns:1fr;}}
+
+  .cloud-input-group{
+    display:flex;
+    flex-direction:column;
+    gap:4px;
+  }
+  .cloud-input-group label{
+    font-size:11.5px;
+    color:#6b6155;
+    font-weight:500;
+  }
+  .cloud-input{
+    border:1px solid var(--line);
+    border-radius:7px;
+    background:var(--white);
+    font-family:'JetBrains Mono', monospace;
+    font-size:12.5px;
+    color:var(--ink);
+    padding:8px 10px;
+    width:100%;
+    outline:none;
+  }
+  .cloud-input:focus{border-color:var(--blue);}
+
+  .cloud-actions{
+    display:flex;
+    gap:8px;
+    flex-wrap:wrap;
+    margin-top:10px;
+  }
+  .cloud-note{
+    font-size:12px;
+    color:#6b6155;
+    line-height:1.6;
+    margin-top:10px;
+    background:var(--white);
+    border-left:3px solid var(--blue);
+    padding:8px 12px;
+    border-radius:6px;
+  }
+  .gas-code-box{
+    background:#1c1a17;
+    color:#dcd3bd;
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px;
+    padding:10px 12px;
+    border-radius:8px;
+    overflow-x:auto;
+    margin-top:8px;
+    line-height:1.5;
+    white-space:pre;
+  }
+
+  /* ===== V3/V5 price/fx automation ===== */
+  .price-toolbar{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    flex-wrap:wrap;
+    justify-content:flex-start;
+    padding-top:8px;
+    border-top:1px dashed var(--line-soft);
+  }
+  .quote-btn,.link-btn{font-family:'Noto Sans TC',sans-serif;font-size:12.5px;font-weight:700;color:var(--white);background:var(--green-deep);border:none;border-radius:8px;padding:7px 12px;cursor:pointer;transition:opacity .15s,transform .08s;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;}
+  .quote-btn:hover,.link-btn:hover{opacity:.88}.quote-btn:active,.link-btn:active{transform:translateY(1px)}.quote-btn:disabled{opacity:.55;cursor:not-allowed;transform:none;}
+  .quote-btn.secondary,.link-btn.secondary{background:var(--paper-soft);color:var(--ink);border:1px solid var(--line);}.quote-btn.us{background:#264f86}.quote-btn.fx{background:#8a6a1f}.quote-btn.tw{background:var(--red-deep)}
+  .price-update-note{width:100%;font-size:11.5px;color:#8a8071;margin-top:4px;line-height:1.5;}.price-update-note.ok{color:var(--green-deep)}.price-update-note.warn{color:#8a6a1f}.price-update-note.err{color:var(--red-deep)}
+  .price-cell{display:flex;flex-direction:column;gap:3px;min-width:0}.price-cell .price-meta{font-size:10.5px;line-height:1.3;color:#8a8071;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-left:2px}.price-cell .price-meta.ok{color:var(--green-deep)}.price-cell .price-meta.warn{color:#8a6a1f}.price-cell .price-meta.err{color:var(--red-deep)}
+  .av-key-input{border:1px solid var(--line-soft);border-radius:8px;background:var(--paper);font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:600;color:var(--ink);padding:7px 10px;width:170px;outline:none}.av-key-input:focus{border-color:var(--gold)}
+  .fx-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}.fx-meta{width:100%;font-size:11px;color:#8a8071;text-align:right;margin-top:4px}.fx-meta.ok{color:var(--green-deep)}.fx-meta.err{color:var(--red-deep)}.fx-meta.warn{color:#8a6a1f}
+
+  /* ===== Visual balance bar ===== */
+  .balance-card{
+    background:var(--white);
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:24px;
+    margin-top:24px;
+  }
+  .balance-labels{display:flex;justify-content:space-between;margin-bottom:10px;font-size:13px;}
+  .balance-labels .l-red{color:var(--red-deep);font-weight:700;}
+  .balance-labels .l-green{color:var(--green-deep);font-weight:700;}
+  .balance-bar{
+    height:28px;
+    border-radius:8px;
+    overflow:hidden;
+    display:flex;
+    border:1px solid var(--line);
+  }
+  .balance-bar .seg-red{background:linear-gradient(135deg, var(--red), var(--red-deep));}
+  .balance-bar .seg-green{background:linear-gradient(135deg, var(--green), var(--green-deep));}
+
+  /* ===== Result cards ===== */
+  .result-banner{
+    border-radius:14px;
+    padding:24px 26px;
+    margin-top:24px;
+    color:var(--white);
+    position:relative;
+    overflow:hidden;
+  }
+  .result-banner.action-sell-r2{background:linear-gradient(135deg, var(--red), var(--red-deep));}
+  .result-banner.action-buy-r2{background:linear-gradient(135deg, var(--green), var(--green-deep));}
+  .result-banner.action-none{background:linear-gradient(135deg, #5a544a, #3f3b33);}
+  .result-banner .tag{
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px;
+    letter-spacing:0.12em;
+    text-transform:uppercase;
+    opacity:0.85;
+    margin-bottom:8px;
+  }
+  .result-banner h3{
+    font-family:'Noto Serif TC', serif;
+    font-size:24px;
+    margin:0 0 6px;
+    font-weight:700;
+  }
+  .result-banner p{margin:0;font-size:14px;opacity:0.92;max-width:520px;}
+
+  .result-grid{
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:12px;
+    margin-top:16px;
+  }
+  @media (max-width:640px){.result-grid{grid-template-columns:1fr 1fr;}}
+  .result-tile{
+    background:var(--white);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:14px 16px;
+  }
+  .result-tile .rt-label{font-size:11.5px;color:#8a8071;margin-bottom:4px;}
+  .result-tile .rt-value{font-family:'JetBrains Mono', monospace;font-size:18px;font-weight:700;color:var(--ink);}
+  .result-tile .rt-value.red{color:var(--red-deep);}
+  .result-tile .rt-value.green{color:var(--green-deep);}
+
+  .cost-breakdown{
+    margin-top:16px;
+    background:var(--paper-soft);
+    border-radius:10px;
+    padding:16px 18px;
+  }
+  .cost-row{
+    display:flex;
+    justify-content:space-between;
+    font-size:13.5px;
+    padding:6px 0;
+    border-bottom:1px dashed var(--line);
+  }
+  .cost-row:last-child{border-bottom:none;font-weight:700;padding-top:10px;}
+  .cost-row .mono{font-family:'JetBrains Mono', monospace;}
+
+  .info-box{
+    background:#efe6d2;
+    border:1px solid var(--gold);
+    border-radius:10px;
+    padding:16px 18px;
+    margin-top:16px;
+    font-size:13px;
+    color:#5c4a22;
+  }
+  .info-box strong{color:var(--gold);}
+
+  /* ===== Tail risk simulator ===== */
+  .tail-table{
+    width:100%;
+    border-collapse:collapse;
+    margin-top:18px;
+    font-size:14px;
+  }
+  .tail-table th{
+    text-align:left;
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:0.08em;
+    color:#8a8071;
+    padding:8px 10px;
+    border-bottom:2px solid var(--ink);
+  }
+  .tail-table td{
+    padding:11px 10px;
+    border-bottom:1px solid var(--line-soft);
+    font-family:'JetBrains Mono', monospace;
+  }
+  .tail-table tr:last-child td{border-bottom:none;}
+  .tail-table .drop-cell{color:var(--red-deep);font-weight:700;}
+  .tail-table .recover-cell{color:var(--green-deep);font-weight:700;}
+  .tail-table .severity-extreme{background:rgba(168,51,42,0.08);}
+
+  .tail-chart{
+    margin-top:20px;
+    position:relative;
+    height:180px;
+    background:var(--white);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:16px;
+  }
+  .tail-bar-row{display:flex;align-items:center;gap:10px;margin-bottom:10px;}
+  .tail-bar-label{width:56px;font-size:11px;font-family:'JetBrains Mono', monospace;color:#6b6155;flex-shrink:0;}
+  .tail-bar-track{flex:1;height:14px;background:var(--paper-soft);border-radius:4px;overflow:hidden;position:relative;}
+  .tail-bar-fill{height:100%;background:linear-gradient(90deg, var(--green), var(--gold), var(--red));border-radius:4px;}
+  .tail-bar-value{width:70px;text-align:right;font-size:12px;font-family:'JetBrains Mono', monospace;color:var(--ink);flex-shrink:0;}
+
+  .footnote{
+    font-size:12px;
+    color:#9a9082;
+    text-align:center;
+    margin-top:40px;
+    padding:0 20px;
+    line-height:1.7;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="eyebrow">REBALANCE WORKBENCH · 跨平台雲端同步版 · V5</div>
+    <h1 class="accent-pair">00631L <span class="vs">vs</span> 0050</h1>
+    <p class="lede">年度再平衡計算機 — 支援電腦與手機雙向雲端同步（GitHub Gist / Google Apps Script / JSON備份）、一鍵抓取台股與美股收盤價，自動計算曝險倍數與再平衡股數。</p>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <!-- ============ SECTION 1：持倉現況 ============ -->
+  <section>
+    <div class="save-bar">
+      <div class="save-bar-top">
+        <span class="save-status" id="saveStatus"><span class="dot"></span><span id="saveStatusText">載入中…</span></span>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="save-btn cloud-toggle" onclick="toggleCloudDrawer()">☁️ 跨平台同步設定</button>
+          <button type="button" class="save-btn" onclick="manualSave()">立即儲存同步</button>
+        </div>
+      </div>
+
+      <!-- 跨平台同步抽屜 -->
+      <div class="cloud-drawer" id="cloudDrawer">
+        <div class="cloud-drawer-head">
+          <span class="cloud-drawer-title">☁️ 電腦 ↔ 手機 跨裝置雲端同步</span>
+          <span style="font-size:11.5px;color:#8a8071;" id="cloudSyncBadge">尚未設定雲端同步（目前僅存本機）</span>
+        </div>
+
+        <div class="cloud-tabs">
+          <button type="button" class="cloud-tab active" onclick="switchCloudTab('gist', this)">① GitHub Gist 同步（推薦）</button>
+          <button type="button" class="cloud-tab" onclick="switchCloudTab('webhook', this)">② Google Apps Script 自建端點</button>
+          <button type="button" class="cloud-tab" onclick="switchCloudTab('json', this)">③ JSON 檔案匯出/匯入</button>
+        </div>
+
+        <!-- Tab 1: GitHub Gist -->
+        <div class="cloud-pane active" id="cloudPane_gist">
+          <div class="cloud-grid">
+            <div class="cloud-input-group">
+              <label>GitHub Personal Access Token（需勾選 gist 權限）</label>
+              <input type="password" id="gistTokenInput" class="cloud-input" placeholder="ghp_xxxxxxxxxxxx 或 github_pat_xxxx">
+            </div>
+            <div class="cloud-input-group">
+              <label>Gist ID（首次使用可按下方「一鍵建立雲端 Gist」）</label>
+              <input type="text" id="gistIdInput" class="cloud-input" placeholder="自動產生或貼上既有的 Gist ID">
+            </div>
+          </div>
+          <div class="cloud-actions">
+            <button type="button" class="quote-btn us" onclick="saveCloudConfig('gist')">啟用並儲存設定</button>
+            <button type="button" class="quote-btn" onclick="createNewGist()">🆕 一鍵建立雲端 Gist</button>
+            <button type="button" class="quote-btn secondary" onclick="pullFromCloud(true)">⬇️ 從雲端拉取</button>
+            <button type="button" class="quote-btn secondary" onclick="pushToCloud(true)">⬆️ 立即上傳雲端</button>
+            <button type="button" class="quote-btn fx" onclick="copyMagicSyncLink()">🔗 複製跨裝置同步專屬網址</button>
+          </div>
+          <div class="cloud-note">
+            <strong>手機與電腦免重打秘訣：</strong>設定完成後按「🔗 複製跨裝置同步專屬網址」，傳到手機 Safari 或另一台電腦開啟並「加入書籤／加入主畫面」，系統會自動讀取網址內的金鑰設定並與雲端即時雙向同步（Token 僅存在你自己的瀏覽器與私人書籤中，不會上傳至公開網路）。
+          </div>
+        </div>
+
+        <!-- Tab 2: Google Apps Script / Custom Webhook -->
+        <div class="cloud-pane" id="cloudPane_webhook">
+          <div class="cloud-grid">
+            <div class="cloud-input-group">
+              <label>Google Apps Script 網頁應用程式網址（Web App URL）</label>
+              <input type="text" id="webhookUrlInput" class="cloud-input" placeholder="https://script.google.com/macros/s/xxxx/exec">
+            </div>
+            <div class="cloud-input-group">
+              <label>自訂存取密碼（選填，對應腳本內 SECRET）</label>
+              <input type="password" id="webhookSecretInput" class="cloud-input" placeholder="與 Apps Script 相同的密碼">
+            </div>
+          </div>
+          <div class="cloud-actions">
+            <button type="button" class="quote-btn us" onclick="saveCloudConfig('webhook')">啟用端點同步</button>
+            <button type="button" class="quote-btn secondary" onclick="pullFromCloud(true)">⬇️ 從雲端拉取</button>
+            <button type="button" class="quote-btn secondary" onclick="pushToCloud(true)">⬆️ 立即上傳雲端</button>
+            <button type="button" class="quote-btn fx" onclick="copyMagicSyncLink()">🔗 複製跨裝置同步專屬網址</button>
+          </div>
+          <div class="cloud-note">
+            若你想將資料直接存在自己的 <strong>Google 雲端硬碟</strong>，可在 Google Drive 新增「Google Apps Script」，貼上以下程式碼並部署為「網頁應用程式（誰可以存取：所有人）」：
+            <div class="gas-code-box">const FILE_NAME = 'r2_rebalance_state.json';
+const SECRET = 'my_secret_123'; // 可自行修改
+
+function doGet(e) {
+  if ((e.parameter.secret || '') !== SECRET) return ContentService.createTextOutput(JSON.stringify({error:'unauthorized'}));
+  const files = DriveApp.getFilesByName(FILE_NAME);
+  const text = files.hasNext() ? files.next().getBlob().getDataAsString() : '{}';
+  return ContentService.createTextOutput(text).setMimeType(ContentService.MimeType.JSON);
+}
+
+function doPost(e) {
+  const payload = JSON.parse(e.postData.contents);
+  if ((payload.secret || '') !== SECRET) return ContentService.createTextOutput(JSON.stringify({error:'unauthorized'}));
+  const files = DriveApp.getFilesByName(FILE_NAME);
+  if (files.hasNext()) files.next().setContent(JSON.stringify(payload.data));
+  else DriveApp.createFile(FILE_NAME, JSON.stringify(payload.data), MimeType.PLAIN_TEXT);
+  return ContentService.createTextOutput(JSON.stringify({ok:true})).setMimeType(ContentService.MimeType.JSON);
+}</div>
+          </div>
+        </div>
+
+        <!-- Tab 3: JSON Backup -->
+        <div class="cloud-pane" id="cloudPane_json">
+          <div class="cloud-actions">
+            <button type="button" class="quote-btn" onclick="exportJsonBackup()">📤 匯出持倉設定檔 (.json)</button>
+            <button type="button" class="quote-btn secondary" onclick="document.getElementById('jsonImportFile').click()">📥 匯入持倉設定檔 (.json)</button>
+            <button type="button" class="quote-btn secondary" onclick="disableCloudSync()">停用雲端同步（改回純本機）</button>
+            <input type="file" id="jsonImportFile" accept="application/json,.json" style="display:none" onchange="importJsonBackup(event)">
+          </div>
+          <div class="cloud-note">
+            不綁定任何帳號的離線備份方式：可將匯出的 <code>.json</code> 檔案放在 Google 雲端硬碟同步資料夾中，換裝置時直接匯入即可還原所有股數、成本均價與 API Key。
+          </div>
+        </div>
+      </div>
+
+      <!-- 報價更新工具列 -->
+      <div class="price-toolbar">
+        <button type="button" class="quote-btn tw" id="autoUpdateTWBtn" onclick="autoFetchTWPricesAndFx()">⚡ 一鍵抓台股與匯率</button>
+        <a class="link-btn secondary" href="https://data.gov.tw/dataset/11548" target="_blank" rel="noopener">上市CSV</a>
+        <button type="button" class="quote-btn secondary" onclick="document.getElementById('twseCsvFile').click()">匯入上市CSV</button>
+        <a class="link-btn secondary" href="https://data.gov.tw/dataset/11370" target="_blank" rel="noopener">上櫃CSV</a>
+        <button type="button" class="quote-btn secondary" onclick="document.getElementById('tpexCsvFile').click()">匯入上櫃CSV</button>
+        <input type="password" id="alphaVantageKey" class="av-key-input" placeholder="Alpha Vantage API Key" oninput="scheduleAutoSave()">
+        <button type="button" class="quote-btn us" id="updateUSBtn" onclick="updateUSClosePricesAlphaVantage()">更新美股收盤價</button>
+        <input type="file" id="twseCsvFile" accept="text/csv,.csv" style="display:none" onchange="importTWSECsvFile(event)">
+        <input type="file" id="tpexCsvFile" accept="text/csv,.csv" style="display:none" onchange="importTPExCsvFile(event)">
+        <input type="file" id="fxCsvFile" accept="text/csv,.csv" style="display:none" onchange="importFxCsvFile(event)">
+        <div class="price-update-note" id="priceUpdateStatus">V5：支援跨平台雲端同步（GitHub Gist / Google Apps Script）與手機一鍵更新台股/匯率/美股。</div>
+      </div>
+    </div>
+
+    <div class="section-head">
+      <span class="section-num">01</span>
+      <h2>輸入目前持倉</h2>
+    </div>
+    <p class="section-sub">填代號、股數、成本均價即可；收盤價支援一鍵抓官方 OpenAPI、CSV 匯入或 Alpha Vantage 匯入，市值與投資成本自動算。任何變更都會自動存入本機並同步至雲端。</p>
+
+    <div class="group-label">00631L 正2（進攻倉）</div>
+    <div class="stock-table" id="r2Table">
+      <div class="stock-row header-row"><span>代號</span><span>股數</span><span>成本均價</span><span>投資成本</span><span>收盤價</span><span>市值</span><span></span></div>
+    </div>
+    <button type="button" class="add-stock-btn" onclick="addRow('r2Table','','','','red');scheduleAutoSave();">＋ 新增正2標的</button>
+    <div class="subtotal-pill">台股正二小計　<span class="mono" id="r2PoolSubtotal">—</span></div>
+    <div id="r2SubtotalStats"></div>
+
+    <div class="group-label">非正2 · 台股部位</div>
+    <div class="stock-table" id="twTable">
+      <div class="stock-row header-row"><span>代號</span><span>股數</span><span>成本均價</span><span>投資成本</span><span>收盤價</span><span>市值</span><span></span></div>
+    </div>
+    <button type="button" class="add-stock-btn" onclick="addRow('twTable');scheduleAutoSave();">＋ 新增台股標的（0050／高股息／債券／其他）</button>
+    <div class="subtotal-pill">台股非正2小計　<span class="mono" id="twPoolSubtotal">—</span></div>
+    <div id="twSubtotalStats"></div>
+
+    <div class="group-label">非正2 · 美股部位</div>
+    <div class="fx-field">
+      <label>美元兌台幣匯率（USD/TWD）</label>
+      <div class="fx-actions">
+        <input type="number" id="fxRate" value="33.016" step="0.001" oninput="setFxMeta('手動輸入', 'warn');calc();scheduleAutoSave();">
+        <a class="link-btn secondary" href="https://data.gov.tw/dataset/11339" target="_blank" rel="noopener">匯率CSV網站</a>
+        <button type="button" class="quote-btn fx" onclick="document.getElementById('fxCsvFile').click()">匯入匯率CSV</button>
+        <div class="fx-meta" id="fxMeta">20261209 · 每日外幣參考匯率 USD/TWD 33.016</div>
+      </div>
+    </div>
+    <div class="stock-table" id="usTable">
+      <div class="stock-row header-row"><span>代號</span><span>股數</span><span>成本均價(USD)</span><span>投資成本(USD)</span><span>收盤價(USD)</span><span>市值(TWD)</span><span></span></div>
+    </div>
+    <button type="button" class="add-stock-btn" onclick="addRow('usTable');scheduleAutoSave();">＋ 新增美股標的</button>
+    <div class="subtotal-pill">美股小計（台幣）　<span class="mono" id="usPoolSubtotal">—</span></div>
+    <div id="usSubtotalStats"></div>
+
+    <div class="group-label">三倉總計（正2＋台股非正2＋美股）</div>
+    <div id="grandTotalStats"></div>
+
+    <div class="group-label">現金</div>
+    <div class="grid2">
+      <div class="field tone-green">
+        <label>現金（含活存／貨幣基金）</label>
+        <div class="unit-row">
+          <input type="number" id="cashvalue" value="0" oninput="calc();scheduleAutoSave();">
+          <span class="unit">元</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="field-note" style="margin-top:14px;">債券ETF雖然「相信的市場」是美國利率走勢而非台股，但因可當天賣出變現再買回正2，計算機仍將其歸入分母的調節池中。美股部位則跨市場、跨幣別，賣出後還要換匯、入金至台股帳戶才能買進正2，實際上沒辦法當天轉換 — 計算機仍將其納入分母，但動用這塊資金前要記得這層延遲。</div>
+
+    <div class="field-note" style="margin-top:18px;">大仁哥的曝險公式：曝險＝（正2市值×2）＋（其他股票/ETF市值×1）＋（現金×0），再除以總投入資金。重點不是「正2佔比多少」，是「整體承受多少倍槓桿」——現金不算曝險因為它沒有波動，但股票無論波動大小（高股息、債券、台積電現股）都算1倍，只有正2因為是2倍槓桿ETF才算2倍。最怕的不是曝險高，是不知道自己曝險多高，遇到大跌才發現損失超出預期。</div>
+
+    <div class="exposure-card">
+      <div class="exp-label">大仁哥曝險公式 · TOTAL EXPOSURE</div>
+      <div class="exp-main">
+        <span class="exp-value" id="exposurePct">—</span>
+        <span class="exp-multiplier" id="exposureMultiplier">（相當於 — 倍槓桿）</span>
+      </div>
+      <div class="exp-breakdown" id="exposureBreakdown"></div>
+    </div>
+  </section>
+
+  <!-- ============ SECTION 2：再平衡結果 ============ -->
+  <section>
+    <div class="section-head">
+      <span class="section-num">02</span>
+      <h2>再平衡建議</h2>
+    </div>
+    <p class="section-sub">依文章作者巫品寰的建議，採年度再平衡而非比例觸發 — 避免在恐慌中追加賣出，導致底倉部位提前耗盡。把今天當作你的年度檢查日，看結果即可。下方金額代表「正2與非正2資產池之間」需要調整的總量，具體要從0050、現金、債券還是高股息裡面動用，由你自己決定優先順序。</p>
+
+    <div class="slider-field">
+      <div class="slider-head">
+        <label>再平衡比例設定（正2在總資產中的目標佔比）</label>
+        <span class="val" id="targetDisplay">50%</span>
+      </div>
+      <input type="range" id="targetRatio" min="0" max="100" value="50" oninput="updateTarget(this.value)">
+      <div class="field-note">這是「再平衡的目標比例」，跟上方的「曝險倍數」是兩個不同指標 — 佔比是正2在總資產裡的份量，曝險是把槓桿倍數算進去後的實際風險承受程度。分母＝0050＋現金＋債券＋高股息＋其他台股＋美股。原版50/50策略用現金做另一半；你的版本用「全部非正2資產」做另一半 — 範圍更廣，代表只要這個池子裡有任何一項偏多，都可能是調節的來源，不一定要動0050，但要留意美股部位實際動用時有換匯與入金時間差。</div>
+    </div>
+
+    <div class="balance-card">
+      <div class="balance-labels">
+        <span class="l-red">00631L <span id="r2pct">0%</span></span>
+        <span class="l-green">非正2資產合計 <span id="b50pct">0%</span></span>
+      </div>
+      <div class="balance-bar">
+        <div class="seg-red" id="barRed" style="width:0%"></div>
+        <div class="seg-green" id="barGreen" style="width:0%"></div>
+      </div>
+      <div class="cost-breakdown" style="margin-top:14px;" id="poolBreakdown"></div>
+    </div>
+
+    <div id="resultBanner" class="result-banner action-none">
+      <div class="tag">建議動作</div>
+      <h3 id="actionTitle">輸入數字後顯示</h3>
+      <p id="actionDesc"></p>
+    </div>
+
+    <div class="result-grid">
+      <div class="result-tile">
+        <div class="rt-label">總資產（兩倉合計）</div>
+        <div class="rt-value" id="totalValue">—</div>
+      </div>
+      <div class="result-tile">
+        <div class="rt-label">需調整金額</div>
+        <div class="rt-value red" id="adjustAmount">—</div>
+      </div>
+      <div class="result-tile">
+        <div class="rt-label">約略張數（以現價估算）</div>
+        <div class="rt-value" id="adjustShares">—</div>
+      </div>
+    </div>
+
+    <div class="field-note" style="margin-top:6px;">張數估算一律採用最上方 00631L 正2（進攻倉）的收盤價自動計算（買入與賣出的都是 00631L），不需另外輸入。</div>
+  </section>
+
+  <!-- ============ SECTION 3：交易成本 ============ -->
+  <section>
+    <div class="section-head">
+      <span class="section-num">03</span>
+      <h2>實際交易成本</h2>
+    </div>
+    <p class="section-sub">再平衡不是免費的。賣出正2要付證交稅，買賣都有手續費，這裡用你實際的券商折數試算。</p>
+
+    <div class="fee-row">
+      <div class="field" style="opacity:0.75;">
+        <label>手續費費率（華南永昌牌告0.1425% × 65折）</label>
+        <div class="unit-row">
+          <input type="number" id="feeRateDisplay" value="0.0926" step="0.0001" disabled>
+          <span class="unit">%</span>
+        </div>
+      </div>
+      <div class="field">
+        <label>正2證交稅率</label>
+        <div class="unit-row">
+          <input type="number" id="taxR2" value="0.1" step="0.01" oninput="calc();scheduleAutoSave();">
+          <span class="unit">%</span>
+        </div>
+      </div>
+      <div class="field">
+        <label>非正2證交稅率（0050/高股息等）</label>
+        <div class="unit-row">
+          <input type="number" id="taxB50" value="0.1" step="0.01" oninput="calc();scheduleAutoSave();">
+          <span class="unit">%</span>
+        </div>
+      </div>
+    </div>
+    <div class="field-note" style="margin-top:10px;">手續費固定採華南永昌電子下單牌告0.1425%乘以65折 ≈ 0.0926%，單筆未達1元以1元計，計算機已內建此費率，不可調整。債券ETF（00679B/00687B）證交稅率與股票型ETF相同為0.1%，與「非正2」欄位共用同一稅率設定。</div>
+
+    <div class="cost-breakdown" id="costBreakdown">
+      <div class="cost-row"><span>賣出端手續費</span><span class="mono" id="costSellFee">—</span></div>
+      <div class="cost-row"><span>賣出端證交稅</span><span class="mono" id="costSellTax">—</span></div>
+      <div class="cost-row"><span>買入端手續費</span><span class="mono" id="costBuyFee">—</span></div>
+      <div class="cost-row"><span>總交易成本</span><span class="mono" id="costTotal">—</span></div>
+    </div>
+
+    <div class="info-box">
+      <strong>關於所得稅與健保補充費：</strong>
+      台灣目前證券交易所得稅停徵，賣出正2或0050的價差獲利<strong>不計入所得稅</strong>，不會墊高你的所得稅級距。唯一要注意的是0050的<strong>股利所得</strong>—單次股利超過2萬元需扣2.11%二代健保補充費，但這跟「賣出再平衡」的動作本身無關，是持有0050的固定成本，不受這次操作影響。
+    </div>
+  </section>
+
+  <!-- ============ SECTION 4：尾部風險模擬 ============ -->
+  <section>
+    <div class="section-head">
+      <span class="section-num">04</span>
+      <h2>極端情境：漲跌不對稱</h2>
+    </div>
+    <p class="section-sub">文章中最重要的提醒不是波動耗損，是這個 — 正2下跌後，需要漲更多倍才能回本，而且差距會隨跌幅急遽擴大。這不是要嚇你，是讓你知道再平衡機制存在的真正理由。</p>
+
+    <table class="tail-table">
+      <thead>
+        <tr><th>單次崩跌幅度</th><th>正2對應跌幅（理論2倍）</th><th>需要反彈多少才回本</th></tr>
+      </thead>
+      <tbody id="tailTableBody"></tbody>
+    </table>
+
+    <div class="tail-chart">
+      <div id="tailBars"></div>
+    </div>
+
+    <div class="info-box" style="margin-top:18px;">
+      <strong>歷史對照：</strong> 大盤單次跌50%在歷史上已是金融海嘯等級的衝擊，此時正2對應跌幅逼近-100%（接近全損），這也是表格只列到50%的原因——再往下推，正2的理論跌幅已經貼著歸零，用倍數呈現「需要漲多少才回本」的數字會大到失去實際感受。表格真正要傳達的重點是：跌幅每多10%，回本所需的反彈幅度不是線性增加，而是用倍數方式擴大（跌10%只需漲25%，跌50%卻要漲近百倍），這正是再平衡機制存在的理由——用0050分走部分曝險，避免單一資產的損失曲線在後段急遽惡化。
+    </div>
+  </section>
+
+  <div class="footnote">
+    本工具為個人決策輔助試算，所有費率與稅務假設可能隨政策調整而變化，實際交易請以券商與國稅局公告為準。<br>
+    架構參考：大仁哥槓桿投資法社群 / 巫品寰〈關於正二之爭與50/50策略的一些看法〉
+  </div>
+
+</div>
+
+<script>
+function fmt(n){
+  return Math.round(n).toLocaleString('zh-TW');
+}
+
+function updateTarget(v){
+  document.getElementById('targetDisplay').textContent = v + '%';
+  calc();
+  scheduleAutoSave();
+}
+
+let rowCounter = 0;
+
+// 空白預設範本（適合公開 GitHub Pages 部署，個人真實持倉透過 Secret Gist 雲端同步載入）
+const seedData = {
+  r2Table: [
+    ['00631L', '', '', '', '', '']
+  ],
+  twTable: [
+    ['0050', '', '', '', '', ''],
+    ['0056', '', '', '', '', '']
+  ],
+  usTable: [
+    ['VOO', '', '', '', '', '']
+  ]
+};
+
+function escapeHtmlAttr(v){return String(v??'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function addRow(tableId,ticker='',shares='',costAvg='',price='',tone='',priceDate='',priceSource=''){
+  const table=document.getElementById(tableId),rowId='row_'+(rowCounter++),isUS=tableId==='usTable',toneClass=tone==='red'?'tone-red-row':'';
+  const row=document.createElement('div'); row.className='stock-row '+toneClass; row.id=rowId;
+  row.innerHTML=`<input type="text" class="ticker-input" placeholder="代號" value="${escapeHtmlAttr(ticker)}" oninput="calc();scheduleAutoSave();"><input type="number" class="shares-input" placeholder="股數" value="${escapeHtmlAttr(shares)}" step="0.00001" oninput="calc();scheduleAutoSave();"><input type="number" class="costavg-input" placeholder="${isUS?'USD':'TWD'}" value="${escapeHtmlAttr(costAvg)}" step="0.01" oninput="calc();scheduleAutoSave();"><span class="row-cost">—</span><div class="price-cell"><input type="number" class="price-input" placeholder="${isUS?'USD':'TWD'}" value="${escapeHtmlAttr(price)}" step="0.01" oninput="clearRowPriceMeta(this.closest('.stock-row'),'手動輸入');calc();scheduleAutoSave();"><div class="price-meta" data-date="${escapeHtmlAttr(priceDate)}" data-source="${escapeHtmlAttr(priceSource)}">${priceDate||priceSource?escapeHtmlAttr([priceDate,priceSource].filter(Boolean).join(' · ')):'手動/未更新'}</div></div><span class="row-mv">—</span><span class="row-del" onclick="removeRow('${rowId}');scheduleAutoSave();">✕</span>`;
+  table.appendChild(row); calc();
+}
+function removeRow(rowId){
+  const row = document.getElementById(rowId);
+  if(row) row.remove();
+  calc();
+}
+
+function seedTable(tableId, rows, tone=''){
+  rows.forEach(r => {
+    if(r.length >= 6) addRow(tableId, r[0], r[1], r[2], r[3], tone, r[4] || '', r[5] || '');
+    else addRow(tableId, r[0], r[1], '', r[2], tone, r[3] || '', r[4] || '');
+  });
+}
+
+function sumTable(tableId, fxMultiplier=1){
+  const table = document.getElementById(tableId);
+  const rows = table.querySelectorAll('.stock-row:not(.header-row)');
+  let total = 0;
+  let totalCost = 0;
+  rows.forEach(row => {
+    const shares = parseFloat(row.querySelector('.shares-input').value) || 0;
+    const costAvg = parseFloat(row.querySelector('.costavg-input')?.value) || 0;
+    const price = parseFloat(row.querySelector('.price-input').value) || 0;
+    const cost = shares * costAvg * fxMultiplier;
+    const mv = shares * price * fxMultiplier;
+    const costEl = row.querySelector('.row-cost');
+    if(costEl) costEl.textContent = fmt(cost) + ' 元';
+    row.querySelector('.row-mv').textContent = fmt(mv) + ' 元';
+    total += mv;
+    totalCost += cost;
+  });
+  return { mv: total, cost: totalCost };
+}
+
+function renderSubtotalStats(cost, mv){
+  const pnl = mv - cost;
+  const roi = cost > 0 ? (pnl / cost * 100) : 0;
+  const pnlClass = pnl >= 0 ? 'pnl-pos' : 'pnl-neg';
+  const sign = pnl >= 0 ? '+' : '';
+  return `
+    <div class="subtotal-stats">
+      <div class="stat-cell"><span class="stat-label">投資成本</span><span class="stat-value mono">${fmt(cost)} 元</span></div>
+      <div class="stat-cell"><span class="stat-label">市值</span><span class="stat-value mono">${fmt(mv)} 元</span></div>
+      <div class="stat-cell"><span class="stat-label">預估損益</span><span class="stat-value mono ${pnlClass}">${sign}${fmt(pnl)} 元</span></div>
+      <div class="stat-cell"><span class="stat-label">報酬率</span><span class="stat-value mono ${pnlClass}">${sign}${roi.toFixed(2)}%</span></div>
+    </div>
+  `;
+}
+
+function calc(){
+  const fx = parseFloat(document.getElementById('fxRate').value) || 33.016;
+
+  const r2Sum = sumTable('r2Table', 1);
+  const twSum = sumTable('twTable', 1);
+  const usSum = sumTable('usTable', fx);
+
+  const r2value = r2Sum.mv;
+  const twPoolSubtotal = twSum.mv;
+  const usvalue = usSum.mv;
+
+  document.getElementById('twPoolSubtotal').textContent = fmt(twPoolSubtotal) + ' 元';
+  document.getElementById('usPoolSubtotal').textContent = fmt(usvalue) + ' 元';
+  const r2PoolEl = document.getElementById('r2PoolSubtotal');
+  if(r2PoolEl) r2PoolEl.textContent = fmt(r2value) + ' 元';
+
+  const r2StatsEl = document.getElementById('r2SubtotalStats');
+  if(r2StatsEl) r2StatsEl.innerHTML = renderSubtotalStats(r2Sum.cost, r2Sum.mv);
+  const twStatsEl = document.getElementById('twSubtotalStats');
+  if(twStatsEl) twStatsEl.innerHTML = renderSubtotalStats(twSum.cost, twSum.mv);
+  const usStatsEl = document.getElementById('usSubtotalStats');
+  if(usStatsEl) usStatsEl.innerHTML = renderSubtotalStats(usSum.cost, usSum.mv);
+
+  const grandCost = r2Sum.cost + twSum.cost + usSum.cost;
+  const grandMV = r2Sum.mv + twSum.mv + usSum.mv;
+  const grandTotalEl = document.getElementById('grandTotalStats');
+  if(grandTotalEl) grandTotalEl.innerHTML = renderSubtotalStats(grandCost, grandMV);
+
+  const cashvalue = parseFloat(document.getElementById('cashvalue').value) || 0;
+  const poolValue = twPoolSubtotal + cashvalue + usvalue;
+
+  const target = parseFloat(document.getElementById('targetRatio').value) / 100;
+  const taxR2 = parseFloat(document.getElementById('taxR2').value) / 100 || 0;
+  const taxB50 = parseFloat(document.getElementById('taxB50').value) / 100 || 0;
+  const feeRate = 0.001425 * 0.65;
+
+  const r2FirstPrice = (() => {
+    const r = document.querySelector('#r2Table .price-input');
+    return r ? (parseFloat(r.value) || 1) : 1;
+  })();
+
+  const total = r2value + poolValue;
+  const currentR2Pct = total > 0 ? (r2value/total*100) : 0;
+  const currentB50Pct = total > 0 ? (poolValue/total*100) : 0;
+
+  document.getElementById('r2pct').textContent = currentR2Pct.toFixed(1) + '%';
+  document.getElementById('b50pct').textContent = currentB50Pct.toFixed(1) + '%';
+  document.getElementById('barRed').style.width = currentR2Pct + '%';
+  document.getElementById('barGreen').style.width = currentB50Pct + '%';
+  document.getElementById('totalValue').textContent = fmt(total) + ' 元';
+
+  document.getElementById('poolBreakdown').innerHTML = `
+    <div class="cost-row"><span>台股非正2合計</span><span class="mono">${fmt(twPoolSubtotal)} 元</span></div>
+    <div class="cost-row"><span>現金</span><span class="mono">${fmt(cashvalue)} 元</span></div>
+    <div class="cost-row"><span>美股合計（台幣計）</span><span class="mono">${fmt(usvalue)} 元</span></div>
+    <div class="cost-row"><span>非正2資產池合計</span><span class="mono">${fmt(poolValue)} 元</span></div>
+  `;
+
+  const exposureNumerator = (r2value * 2) + (twPoolSubtotal * 1) + (usvalue * 1) + (cashvalue * 0);
+  const exposureDenominator = total;
+  const exposurePct = exposureDenominator > 0 ? (exposureNumerator / exposureDenominator * 100) : 0;
+  const exposureMultiplier = exposurePct / 100;
+
+  document.getElementById('exposurePct').textContent = exposurePct.toFixed(1) + '%';
+  document.getElementById('exposureMultiplier').textContent = '（相當於 ' + exposureMultiplier.toFixed(2) + ' 倍槓桿）';
+  document.getElementById('exposureBreakdown').innerHTML = `
+    00631L 貢獻曝險：<span class="mono">${fmt(r2value)} × 2 = ${fmt(r2value*2)} 元</span><br>
+    台股非正2＋美股貢獻曝險（1倍）：<span class="mono">${fmt(twPoolSubtotal + usvalue)} 元</span><br>
+    現金貢獻曝險（0倍，不計入）：<span class="mono">${fmt(cashvalue)} 元 → 0 元</span><br>
+    曝險總額 ÷ 總投入資金 ${fmt(exposureDenominator)} 元 = ${exposurePct.toFixed(1)}%
+  `;
+
+  const targetR2Value = total * target;
+  const diff = r2value - targetR2Value;
+
+  const banner = document.getElementById('resultBanner');
+  const actionTitle = document.getElementById('actionTitle');
+  const actionDesc = document.getElementById('actionDesc');
+
+  const threshold = total * 0.03;
+
+  let totalCost = 0;
+  let sellFee = 0, sellTax = 0, buyFee = 0;
+
+  if (Math.abs(diff) < threshold) {
+    banner.className = 'result-banner action-none';
+    actionTitle.textContent = '比例接近目標，不需調整';
+    actionDesc.textContent = '目前正2佔比與目標差距在3%以內，年度再平衡的精神是不要過度交易 — 維持現狀，等下一個檢查日再看。';
+    document.getElementById('adjustAmount').textContent = '0 元';
+    document.getElementById('adjustShares').textContent = '0 張';
+  } else if (diff > 0) {
+    const sellAmount = diff;
+    sellFee = sellAmount * feeRate;
+    sellTax = sellAmount * taxR2;
+    const netProceeds = sellAmount - sellFee - sellTax;
+    buyFee = netProceeds * feeRate;
+    totalCost = sellFee + sellTax + buyFee;
+
+    banner.className = 'result-banner action-sell-r2';
+    actionTitle.textContent = '賣出 00631L，轉入非正2資產池';
+    actionDesc.textContent = '正2佔比已超過目標，這是文章說的「牛市階段該收一收槓桿」的時刻 — 可轉入0050、留作現金，或還清債券部位，保留未來再平衡的彈藥。';
+
+    document.getElementById('adjustAmount').textContent = fmt(sellAmount) + ' 元';
+    document.getElementById('adjustShares').textContent = Math.round(sellAmount/r2FirstPrice/1000) + ' 張（約' + Math.round(sellAmount/r2FirstPrice) + '股，以 00631L 價格 ' + r2FirstPrice + ' 元估算）';
+  } else {
+    const sellAmount = Math.abs(diff);
+    sellFee = sellAmount * feeRate;
+    sellTax = sellAmount * taxB50;
+    const netProceeds = sellAmount - sellFee - sellTax;
+    buyFee = netProceeds * feeRate;
+    totalCost = sellFee + sellTax + buyFee;
+
+    banner.className = 'result-banner action-buy-r2';
+    actionTitle.textContent = '從非正2資產池調入，買入 00631L';
+    actionDesc.textContent = '正2佔比低於目標，通常代表這段時間正2出現較大跌幅 — 這正是文章強調「逆勢加碼正2」能放大下一輪反彈效果的時機。優先動用現金或債券部位，盡量保留0050與高股息的長期底倉。';
+
+    document.getElementById('adjustAmount').textContent = fmt(sellAmount) + ' 元';
+    document.getElementById('adjustShares').textContent = Math.round(sellAmount/r2FirstPrice/1000) + ' 張（約' + Math.round(sellAmount/r2FirstPrice) + '股，以 00631L 價格 ' + r2FirstPrice + ' 元估算）';
+  }
+
+  document.getElementById('costSellFee').textContent = fmt(sellFee) + ' 元';
+  document.getElementById('costSellTax').textContent = fmt(sellTax) + ' 元';
+  document.getElementById('costBuyFee').textContent = fmt(buyFee) + ' 元';
+  document.getElementById('costTotal').textContent = fmt(totalCost) + ' 元';
+}
+
+// ===== 收盤價與匯率：一鍵 OpenAPI 自動抓取 + CSV 匯入備援 =====
+function setPriceUpdateStatus(msg,mode=''){const el=document.getElementById('priceUpdateStatus');if(el){el.className='price-update-note '+mode;el.textContent=msg;}}
+function setFxMeta(msg,mode=''){const el=document.getElementById('fxMeta');if(el){el.className='fx-meta '+mode;el.textContent=msg;}}
+function normalizeTicker(v){return String(v||'').trim().toUpperCase();}
+function parseNumberLoose(v){if(v==null)return NaN;const s=String(v).replace(/,/g,'').replace(/--/g,'').trim();if(!s||s==='-'||s.toLowerCase()==='nan')return NaN;return parseFloat(s);}
+function setRowPriceMeta(row,date,source,mode='ok'){const meta=row.querySelector('.price-meta');if(!meta)return;meta.dataset.date=date||'';meta.dataset.source=source||'';meta.className='price-meta '+mode;meta.textContent=[date,source].filter(Boolean).join(' · ')||'已更新';}
+function clearRowPriceMeta(row,reason='手動輸入'){setRowPriceMeta(row,'',reason,'warn');}
+
+function parseCSV(text){const rows=[];let row=[],cur='',q=false;for(let i=0;i<text.length;i++){const ch=text[i],n=text[i+1];if(ch==='"'){if(q&&n==='"'){cur+='"';i++;}else q=!q;}else if(ch===','&&!q){row.push(cur);cur='';}else if((ch==='\n'||ch==='\r')&&!q){if(ch==='\r'&&n==='\n')i++;row.push(cur);cur='';if(row.some(c=>String(c).trim()!==''))rows.push(row);row=[];}else cur+=ch;}if(cur.length||row.length){row.push(cur);if(row.some(c=>String(c).trim()!==''))rows.push(row);}return rows;}
+function rowsToObjects(rows){if(!rows||rows.length<2)return[];const h=rows[0].map(x=>String(x).trim().replace(/^\uFEFF/,''));return rows.slice(1).map(r=>{const o={};h.forEach((k,i)=>o[k]=(r[i]??'').trim());return o;});}
+function findField(obj,cands){const keys=Object.keys(obj);for(const c of cands){const k=keys.find(k=>k.trim()===c||k.trim().toLowerCase()===c.toLowerCase());if(k)return obj[k];}const f=keys.find(k=>cands.some(c=>k.includes(c)));return f?obj[f]:undefined;}
+function rowsInTables(ids){return ids.flatMap(id=>Array.from(document.querySelectorAll('#'+id+' .stock-row:not(.header-row)')));}
+
+// V5 新增：手機/電腦免下載 CSV，直接呼叫 TWSE / TPEx / TAIFEX 官方 OpenAPI 抓取最新收盤價與匯率
+async function autoFetchTWPricesAndFx(){
+  const btn = document.getElementById('autoUpdateTWBtn');
+  if(btn) btn.disabled = true;
+  setPriceUpdateStatus('正在連線證交所(TWSE)、櫃買中心(TPEx)與期交所匯率 OpenAPI…', 'warn');
+
+  let twseCount = 0, tpexCount = 0, fxUpdated = false;
+  const errors = [];
+
+  // 1. 證交所上市收盤價 OpenAPI
+  try {
+    const res = await fetch('https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL', {cache:'no-store'});
+    if(!res.ok) throw new Error('TWSE HTTP ' + res.status);
+    const list = await res.json();
+    const map = new Map();
+    (list || []).forEach(o => {
+      const code = normalizeTicker(o.Code || o['證券代號']);
+      const close = parseNumberLoose(o.ClosingPrice || o['收盤價']);
+      const date = o.Date || o['日期'] || 'TWSE最新';
+      if(code && Number.isFinite(close)) map.set(code, {close, date});
+    });
+    rowsInTables(['r2Table','twTable']).forEach(row => {
+      const t = normalizeTicker(row.querySelector('.ticker-input').value);
+      if(t && map.has(t)){
+        const x = map.get(t);
+        row.querySelector('.price-input').value = x.close;
+        setRowPriceMeta(row, x.date, 'TWSE OpenAPI', 'ok');
+        twseCount++;
+      }
+    });
+  } catch(err){
+    errors.push('上市API受限');
+  }
+
+  // 2. 櫃買中心上櫃收盤價 OpenAPI
+  try {
+    const res = await fetch('https://www.tpex.org.tw/openapi/v1/tpex_mainboard_quotes', {cache:'no-store'});
+    if(!res.ok) throw new Error('TPEx HTTP ' + res.status);
+    const list = await res.json();
+    const map = new Map();
+    (list || []).forEach(o => {
+      const code = normalizeTicker(o.SecuritiesCompanyCode || o['代號']);
+      const close = parseNumberLoose(o.Close || o['收盤']);
+      const date = o.Date || o['資料日期'] || 'TPEx最新';
+      if(code && Number.isFinite(close)) map.set(code, {close, date});
+    });
+    rowsInTables(['twTable']).forEach(row => {
+      const t = normalizeTicker(row.querySelector('.ticker-input').value);
+      if(t && map.has(t)){
+        const x = map.get(t);
+        row.querySelector('.price-input').value = x.close;
+        setRowPriceMeta(row, x.date, 'TPEx OpenAPI', 'ok');
+        tpexCount++;
+      }
+    });
+  } catch(err){
+    errors.push('上櫃API受限');
+  }
+
+  // 3. 期交所每日外幣參考匯率 OpenAPI
+  try {
+    const res = await fetch('https://openapi.taifex.com.tw/v1/DailyForeignExchangeRates', {cache:'no-store'});
+    if(!res.ok) throw new Error('FX HTTP ' + res.status);
+    const list = await res.json();
+    let best = null;
+    (list || []).forEach(o => {
+      const date = o.Date || o['日期'];
+      const rate = parseNumberLoose(o['USD/NTD'] || o['美元／新台幣']);
+      if(date && Number.isFinite(rate)){
+        if(!best || String(date) > String(best.date)) best = {date, rate};
+      }
+    });
+    if(best){
+      document.getElementById('fxRate').value = best.rate.toFixed(3);
+      setFxMeta(`${best.date} · 每日外幣參考匯率 USD/TWD ${best.rate.toFixed(3)}`, 'ok');
+      fxUpdated = true;
+    }
+  } catch(err){
+    errors.push('匯率API受限');
+  }
+
+  calc();
+  saveState();
+
+  const totalUpdated = twseCount + tpexCount;
+  if(totalUpdated > 0 || fxUpdated){
+    const extra = errors.length ? `（部分受瀏覽器CORS限制：${errors.join('、')}，可改用右側CSV匯入）` : '';
+    setPriceUpdateStatus(`一鍵更新完成：上市 ${twseCount} 檔、上櫃 ${tpexCount} 檔${fxUpdated ? '、匯率已同步' : ''}。${extra}`, errors.length ? 'warn' : 'ok');
+  } else {
+    setPriceUpdateStatus(`目前網路環境限制直接呼叫政府 OpenAPI（${errors.join('、')}），請改用「匯入上市CSV / 上櫃CSV / 匯率CSV」。`, 'warn');
+  }
+  if(btn) btn.disabled = false;
+}
+
+function importFxCsvFile(e){const f=e.target.files&&e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const objs=rowsToObjects(parseCSV(r.result));let best=null;for(const o of objs){const date=findField(o,['日期','期間','資料日期','Date','date']);const rate=parseNumberLoose(findField(o,['美元_新台幣(匯率)','美元／新台幣','美元_新台幣','USD/TWD','NTD/USD']));if(date&&Number.isFinite(rate)){if(!best||String(date)>String(best.date))best={date,rate};}}if(!best)throw new Error('CSV內找不到「日期」與「美元_新台幣(匯率)」欄位');document.getElementById('fxRate').value=best.rate.toFixed(3);setFxMeta(`${best.date} · 每日外幣參考匯率 USD/TWD ${best.rate.toFixed(3)}`,'ok');calc();saveState();}catch(err){setFxMeta('匯率CSV匯入失敗：'+(err?.message||err),'err');}finally{e.target.value='';}};r.readAsText(f,'utf-8');}
+function applyTWSEObjects(objs){const map=new Map();objs.forEach(o=>{const code=normalizeTicker(findField(o,['證券代號','股票代號','代號']));const close=parseNumberLoose(findField(o,['收盤價','收盤','Close']));const date=findField(o,['資料日期','日期'])||'最新官方批次';if(code&&Number.isFinite(close))map.set(code,{close,date,source:'TWSE Open Data'});});let updated=0,total=0;rowsInTables(['r2Table','twTable']).forEach(row=>{const t=normalizeTicker(row.querySelector('.ticker-input').value);if(!t)return;total++;const x=map.get(t);if(x){row.querySelector('.price-input').value=x.close;setRowPriceMeta(row,x.date,x.source,'ok');updated++;}else setRowPriceMeta(row,'未更新','TWSE未找到/非上市','warn');});calc();saveState();return{updated,total};}
+function applyTPExObjects(objs){const map=new Map();objs.forEach(o=>{const code=normalizeTicker(findField(o,['代號','證券代號','股票代號']));const close=parseNumberLoose(findField(o,['收盤','收盤價','Close']));const date=findField(o,['資料日期','日期'])||'最新官方批次';if(code&&Number.isFinite(close))map.set(code,{close,date,source:'TPEx Open Data'});});let updated=0,total=0;rowsInTables(['twTable']).forEach(row=>{const t=normalizeTicker(row.querySelector('.ticker-input').value);if(!t)return;total++;const x=map.get(t);if(x){row.querySelector('.price-input').value=x.close;setRowPriceMeta(row,x.date,x.source,'ok');updated++;}});calc();saveState();return{updated,total};}
+function importTWSECsvFile(e){const f=e.target.files&&e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const x=applyTWSEObjects(rowsToObjects(parseCSV(r.result)));setPriceUpdateStatus(`上市CSV匯入完成：${x.updated}/${x.total}。`,x.updated?'ok':'warn');}catch(err){setPriceUpdateStatus('上市CSV匯入失敗：'+(err?.message||err),'err');}finally{e.target.value='';}};r.readAsText(f,'utf-8');}
+function importTPExCsvFile(e){const f=e.target.files&&e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const x=applyTPExObjects(rowsToObjects(parseCSV(r.result)));setPriceUpdateStatus(`上櫃CSV匯入完成：${x.updated}/${x.total}。`,x.updated?'ok':'warn');}catch(err){setPriceUpdateStatus('上櫃CSV匯入失敗：'+(err?.message||err),'err');}finally{e.target.value='';}};r.readAsText(f,'utf-8');}
+
+function getNYParts(){const p=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(new Date());const o={};p.forEach(x=>{if(x.type!=='literal')o[x.type]=x.value;});return{date:`${o.year}-${o.month}-${o.day}`,hour:+o.hour,minute:+o.minute};}
+function isCompletedUSRegularClose(d){const n=getNYParts();if(d<n.date)return true;if(d>n.date)return false;return n.hour>16||(n.hour===16&&n.minute>=15);}
+function pickLatestCompletedDailyClose(ts){for(const d of Object.keys(ts||{}).sort().reverse()){if(!isCompletedUSRegularClose(d))continue;const c=parseNumberLoose(ts[d]['4. close']??ts[d].close);if(Number.isFinite(c))return{date:d,close:c};}return null;}
+function sleep(ms){return new Promise(r=>setTimeout(r,ms));}
+function alphaVantageErrorMessage(data){const raw=data?.Note||data?.Information||data?.['Error Message']||'';if(!raw)return'';if(String(raw).toLowerCase().match(/rate|frequency|limit/))return'API頻率/額度限制：'+raw;if(String(raw).toLowerCase().includes('invalid'))return'代號或API呼叫無效：'+raw;return raw;}
+async function updateUSClosePricesAlphaVantage(){const btn=document.getElementById('updateUSBtn');if(btn)btn.disabled=true;const key=(document.getElementById('alphaVantageKey')?.value||'').trim();if(!key){setPriceUpdateStatus('請先輸入 Alpha Vantage API Key。','err');if(btn)btn.disabled=false;return;}const rows=rowsInTables(['usTable']).filter(r=>normalizeTicker(r.querySelector('.ticker-input').value));let updated=0,failed=0;for(let i=0;i<rows.length;i++){const row=rows[i],sym=normalizeTicker(row.querySelector('.ticker-input').value);try{const res=await fetch(`https://www.alphavantage.co/query?function=TIME_SERIES_DAILY&symbol=${encodeURIComponent(sym)}&outputsize=compact&apikey=${encodeURIComponent(key)}`,{cache:'no-store'});if(!res.ok)throw new Error('HTTP '+res.status);const data=await res.json();const er=alphaVantageErrorMessage(data);if(er)throw new Error(er);const picked=pickLatestCompletedDailyClose(data['Time Series (Daily)']);if(!picked)throw new Error('找不到已完成交易日 close');row.querySelector('.price-input').value=picked.close;setRowPriceMeta(row,picked.date,'Alpha Vantage TIME_SERIES_DAILY','ok');updated++;}catch(err){failed++;setRowPriceMeta(row,'未更新',String(err?.message||err).slice(0,80),'err');}calc();saveState();setPriceUpdateStatus(`美股更新進度：${i+1}/${rows.length}，已更新 ${updated}，失敗 ${failed}${i<rows.length-1?'；等待13秒後更新下一檔':''}。`,failed?'warn':'ok');if(i<rows.length-1)await sleep(13000);}setPriceUpdateStatus(`美股收盤價更新完成：更新 ${updated}/${rows.length} 筆，失敗 ${failed} 筆。`,failed?'warn':'ok');if(btn)btn.disabled=false;}
+
+function buildTailTable(){
+  const drops = [10,20,30,40,50];
+  const tbody = document.getElementById('tailTableBody');
+  const barsContainer = document.getElementById('tailBars');
+  tbody.innerHTML = '';
+  barsContainer.innerHTML = '';
+
+  function recoverPct(d){
+    const r2drop = Math.min(d*2, 99);
+    return (r2drop/(100-r2drop))*100;
+  }
+
+  function formatRecover(v){
+    if(v >= 1000) return '+' + (v/100).toFixed(1) + ' 倍';
+    return '+' + v.toFixed(1) + '%';
+  }
+
+  const logVals = drops.map(d => Math.log10(recoverPct(d) + 1));
+  const maxLog = Math.max(...logVals);
+  const minLog = Math.min(...logVals);
+
+  drops.forEach((d)=>{
+    const r2drop = Math.min(d*2, 99);
+    const recoverNeeded = recoverPct(d);
+    const isExtreme = d >= 40;
+
+    const tr = document.createElement('tr');
+    if(isExtreme) tr.className = 'severity-extreme';
+    tr.innerHTML = `
+      <td class="drop-cell">-${d}%</td>
+      <td class="drop-cell">-${r2drop.toFixed(1)}%</td>
+      <td class="recover-cell">${formatRecover(recoverNeeded)}</td>
+    `;
+    tbody.appendChild(tr);
+
+    const logV = Math.log10(recoverNeeded + 1);
+    const barWidth = 8 + ((logV - minLog) / (maxLog - minLog || 1)) * 92;
+    const row = document.createElement('div');
+    row.className = 'tail-bar-row';
+    row.innerHTML = `
+      <div class="tail-bar-label">跌${d}%</div>
+      <div class="tail-bar-track"><div class="tail-bar-fill" style="width:${barWidth}%"></div></div>
+      <div class="tail-bar-value">${formatRecover(recoverNeeded)}</div>
+    `;
+    barsContainer.appendChild(row);
+  });
+}
+
+// ===== V5 跨平台雲端儲存引擎（GitHub Gist / Custom Webhook / localStorage 雙層備援） =====
+const STORAGE_KEY = 'r2_rebalance_v5';
+const LEGACY_STORAGE_KEY = 'r2_rebalance_v2_20261118';
+const CLOUD_CFG_KEY = 'r2_rebalance_cloud_cfg_v5';
+const GIST_FILENAME = 'r2_rebalance_state.json';
+
+let saveTimer = null;
+let localStorageAvailable = true;
+let lastLocalUpdatedAt = 0;
+
+try{
+  localStorage.setItem('__test__', '1');
+  localStorage.removeItem('__test__');
+}catch(e){
+  localStorageAvailable = false;
+}
+
+function getCloudConfig(){
+  if(!localStorageAvailable) return { mode: 'none' };
+  try{
+    const raw = localStorage.getItem(CLOUD_CFG_KEY);
+    return raw ? JSON.parse(raw) : { mode: 'none' };
+  }catch(e){
+    return { mode: 'none' };
+  }
+}
+
+function setCloudConfig(cfg){
+  if(!localStorageAvailable) return;
+  try{
+    localStorage.setItem(CLOUD_CFG_KEY, JSON.stringify(cfg));
+  }catch(e){}
+  updateCloudBadge();
+}
+
+function updateCloudBadge(){
+  const cfg = getCloudConfig();
+  const badge = document.getElementById('cloudSyncBadge');
+  if(!badge) return;
+  if(cfg.mode === 'gist' && cfg.token && cfg.gistId){
+    badge.textContent = `已啟用 GitHub Gist 同步 (ID: ${cfg.gistId.slice(0,8)}…)`;
+    badge.style.color = 'var(--green-deep)';
+    badge.style.fontWeight = '700';
+  } else if(cfg.mode === 'webhook' && cfg.url){
+    badge.textContent = '已啟用自訂雲端端點同步 (Apps Script)';
+    badge.style.color = 'var(--green-deep)';
+    badge.style.fontWeight = '700';
+  } else {
+    badge.textContent = '尚未設定雲端同步（目前僅存本機）';
+    badge.style.color = '#8a8071';
+    badge.style.fontWeight = '400';
+  }
+}
+
+function populateCloudInputs(){
+  const cfg = getCloudConfig();
+  if(cfg.token) document.getElementById('gistTokenInput').value = cfg.token;
+  if(cfg.gistId) document.getElementById('gistIdInput').value = cfg.gistId;
+  if(cfg.url) document.getElementById('webhookUrlInput').value = cfg.url;
+  if(cfg.secret) document.getElementById('webhookSecretInput').value = cfg.secret;
+  updateCloudBadge();
+}
+
+function toggleCloudDrawer(){
+  const d = document.getElementById('cloudDrawer');
+  d.classList.toggle('open');
+}
+
+function switchCloudTab(tabName, btnEl){
+  document.querySelectorAll('.cloud-tab').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.cloud-pane').forEach(p => p.classList.remove('active'));
+  if(btnEl) btnEl.classList.add('active');
+  const pane = document.getElementById('cloudPane_' + tabName);
+  if(pane) pane.classList.add('active');
+}
+
+function formatTimeShort(ts){
+  if(!ts) return '';
+  const d = new Date(ts);
+  const hh = String(d.getHours()).padStart(2,'0');
+  const mm = String(d.getMinutes()).padStart(2,'0');
+  const ss = String(d.getSeconds()).padStart(2,'0');
+  return `${hh}:${mm}:${ss}`;
+}
+
+function setSaveStatus(mode, customMsg=''){
+  const el = document.getElementById('saveStatus');
+  const text = document.getElementById('saveStatusText');
+  el.className = 'save-status ' + mode;
+  if(customMsg){ text.textContent = customMsg; return; }
+  if(mode === 'saved') text.textContent = '已同步至雲端與本機';
+  else if(mode === 'syncing') text.textContent = '雲端同步中…';
+  else if(mode === 'unsaved') text.textContent = '有未儲存的變更…';
+  else if(mode === 'loaded') text.textContent = '已載入上次儲存的資料';
+  else if(mode === 'fresh') text.textContent = '目前為預設範例資料（修改後自動儲存）';
+  else if(mode === 'unavailable') text.textContent = '此瀏覽器無法儲存，請改用一般瀏覽模式';
+  else if(mode === 'savedlocal') text.textContent = '已儲存於本機（設定上方「跨平台同步」即可跨電腦/手機同步）';
+  else text.textContent = '載入中…';
+}
+
+function collectState(updatedAtOverride){
+  function readTable(tableId){
+    const rows = document.querySelectorAll('#' + tableId + ' .stock-row:not(.header-row)');
+    return Array.from(rows).map(row => {
+      const meta = row.querySelector('.price-meta');
+      return [
+        row.querySelector('.ticker-input').value,
+        row.querySelector('.shares-input').value,
+        row.querySelector('.costavg-input') ? row.querySelector('.costavg-input').value : '',
+        row.querySelector('.price-input').value,
+        meta ? (meta.dataset.date || '') : '',
+        meta ? (meta.dataset.source || '') : ''
+      ];
+    });
+  }
+  const now = updatedAtOverride || Date.now();
+  lastLocalUpdatedAt = now;
+  return {
+    version: 5,
+    updatedAt: now,
+    r2Table: readTable('r2Table'),
+    twTable: readTable('twTable'),
+    usTable: readTable('usTable'),
+    cashvalue: document.getElementById('cashvalue').value,
+    fxRate: document.getElementById('fxRate').value,
+    fxMetaText: document.getElementById('fxMeta') ? document.getElementById('fxMeta').textContent : '',
+    fxMetaClass: document.getElementById('fxMeta') ? document.getElementById('fxMeta').className : '',
+    alphaVantageKey: document.getElementById('alphaVantageKey') ? document.getElementById('alphaVantageKey').value : '',
+    targetRatio: document.getElementById('targetRatio').value,
+    taxR2: document.getElementById('taxR2').value,
+    taxB50: document.getElementById('taxB50').value
+  };
+}
+
+function applyState(state){
+  if(!state) return false;
+  ['r2Table','twTable','usTable'].forEach(id => {
+    document.getElementById(id).innerHTML = '<div class="stock-row header-row"><span>代號</span><span>股數</span><span>成本均價' + (id==='usTable' ? '(USD)' : '') + '</span><span>投資成本' + (id==='usTable' ? '(USD)' : '') + '</span><span>收盤價' + (id==='usTable' ? '(USD)' : '') + '</span><span>市值' + (id==='usTable' ? '(TWD)' : '') + '</span><span></span></div>';
+  });
+  if(state.r2Table) seedTable('r2Table', state.r2Table, 'red');
+  if(state.twTable) seedTable('twTable', state.twTable);
+  if(state.usTable) seedTable('usTable', state.usTable);
+  if(state.cashvalue !== undefined) document.getElementById('cashvalue').value = state.cashvalue;
+  if(state.fxRate !== undefined) document.getElementById('fxRate').value = state.fxRate;
+  if(state.fxMetaText !== undefined && document.getElementById('fxMeta')) {
+    document.getElementById('fxMeta').textContent = state.fxMetaText || '手動/未更新';
+    document.getElementById('fxMeta').className = state.fxMetaClass || 'fx-meta';
+  }
+  if(state.alphaVantageKey !== undefined && document.getElementById('alphaVantageKey')) {
+    document.getElementById('alphaVantageKey').value = state.alphaVantageKey;
+  }
+  if(state.targetRatio !== undefined){
+    document.getElementById('targetRatio').value = state.targetRatio;
+    document.getElementById('targetDisplay').textContent = state.targetRatio + '%';
+  }
+  if(state.taxR2 !== undefined) document.getElementById('taxR2').value = state.taxR2;
+  if(state.taxB50 !== undefined) document.getElementById('taxB50').value = state.taxB50;
+  if(state.updatedAt) lastLocalUpdatedAt = state.updatedAt;
+  return true;
+}
+
+function saveLocalOnly(state){
+  if(!localStorageAvailable) return false;
+  try{
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    return true;
+  }catch(e){
+    return false;
+  }
+}
+
+function loadLocalFallback(){
+  if(!localStorageAvailable) return null;
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_STORAGE_KEY);
+    return raw ? JSON.parse(raw) : null;
+  }catch(e){
+    return null;
+  }
+}
+
+// 寫入本機 + 若已設定雲端則自動背景同步
+async function saveState(forceCloudMsg=false){
+  const state = collectState();
+  const localOk = saveLocalOnly(state);
+  const cfg = getCloudConfig();
+
+  if((cfg.mode === 'gist' && cfg.token && cfg.gistId) || (cfg.mode === 'webhook' && cfg.url)){
+    await pushToCloud(forceCloudMsg, state);
+  } else {
+    if(localOk) setSaveStatus('savedlocal');
+    else setSaveStatus('unavailable');
+  }
+}
+
+function manualSave(){
+  saveState(true);
+}
+
+function scheduleAutoSave(){
+  setSaveStatus('unsaved');
+  if(saveTimer) clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => saveState(false), 1400);
+}
+
+// ===== 雲端 API 操作 =====
+async function saveCloudConfig(mode){
+  if(mode === 'gist'){
+    const token = document.getElementById('gistTokenInput').value.trim();
+    const gistId = document.getElementById('gistIdInput').value.trim();
+    if(!token){
+      alert('請先輸入 GitHub Personal Access Token');
+      return;
+    }
+    setCloudConfig({ mode: 'gist', token, gistId });
+    if(gistId){
+      await pullFromCloud(true);
+    } else {
+      alert('已儲存 Token！若尚未建立 Gist，請接著點擊「🆕 一鍵建立雲端 Gist」。');
+    }
+  } else if(mode === 'webhook'){
+    const url = document.getElementById('webhookUrlInput').value.trim();
+    const secret = document.getElementById('webhookSecretInput').value.trim();
+    if(!url){
+      alert('請先輸入 Google Apps Script Web App URL');
+      return;
+    }
+    setCloudConfig({ mode: 'webhook', url, secret });
+    await pullFromCloud(true);
+  }
+}
+
+function disableCloudSync(){
+  setCloudConfig({ mode: 'none' });
+  setSaveStatus('savedlocal', '已停用雲端同步，目前僅儲存於本機');
+}
+
+async function createNewGist(){
+  const token = document.getElementById('gistTokenInput').value.trim();
+  if(!token){
+    alert('請先在左側輸入 GitHub Personal Access Token（需勾選 gist 權限）');
+    return;
+  }
+  setSaveStatus('syncing', '正在建立私人雲端 Gist…');
+  try{
+    const state = collectState();
+    const res = await fetch('https://api.github.com/gists', {
+      method: 'POST',
+      headers: {
+        'Authorization': 'Bearer ' + token,
+        'Accept': 'application/vnd.github+json',
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        description: '00631L 再平衡計算機跨平台同步資料 (自動維護)',
+        public: false,
+        files: {
+          [GIST_FILENAME]: {
+            content: JSON.stringify(state, null, 2)
+          }
+        }
+      })
+    });
+    if(!res.ok){
+      const errTxt = await res.text();
+      throw new Error(`HTTP ${res.status}: ${errTxt.slice(0,120)}`);
+    }
+    const data = await res.json();
+    const newId = data.id;
+    document.getElementById('gistIdInput').value = newId;
+    setCloudConfig({ mode: 'gist', token, gistId: newId });
+    setSaveStatus('saved', `☁️ 已建立私人 Gist 並完成首次同步 (${formatTimeShort(state.updatedAt)})`);
+    alert(`私人雲端 Gist 建立成功！\nGist ID：${newId}\n\n建議接著按「🔗 複製跨裝置同步專屬網址」，傳到手機或另一台電腦開啟並加入書籤！`);
+  }catch(err){
+    setSaveStatus('unavailable', '建立 Gist 失敗：' + (err?.message || err));
+  }
+}
+
+async function pushToCloud(showAlert=false, existingState=null){
+  const cfg = getCloudConfig();
+  const state = existingState || collectState();
+  saveLocalOnly(state);
+
+  if(cfg.mode === 'gist' && cfg.token && cfg.gistId){
+    setSaveStatus('syncing', '正在上傳至 GitHub Gist…');
+    try{
+      const res = await fetch(`https://api.github.com/gists/${encodeURIComponent(cfg.gistId)}`, {
+        method: 'PATCH',
+        headers: {
+          'Authorization': 'Bearer ' + cfg.token,
+          'Accept': 'application/vnd.github+json',
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          files: {
+            [GIST_FILENAME]: {
+              content: JSON.stringify(state, null, 2)
+            }
+          }
+        })
+      });
+      if(!res.ok) throw new Error('HTTP ' + res.status);
+      setSaveStatus('saved', `☁️ 已同步至雲端 (${formatTimeShort(state.updatedAt)})`);
+      if(showAlert) alert('已成功上傳最新持倉至 GitHub Gist！');
+    }catch(err){
+      setSaveStatus('savedlocal', `已存本機，但雲端上傳失敗 (${err?.message || err})`);
+    }
+  } else if(cfg.mode === 'webhook' && cfg.url){
+    setSaveStatus('syncing', '正在上傳至雲端端點…');
+    try{
+      const res = await fetch(cfg.url, {
+        method: 'POST',
+        body: JSON.stringify({ secret: cfg.secret || '', data: state })
+      });
+      if(!res.ok) throw new Error('HTTP ' + res.status);
+      setSaveStatus('saved', `☁️ 已同步至雲端端點 (${formatTimeShort(state.updatedAt)})`);
+      if(showAlert) alert('已成功上傳至雲端端點！');
+    }catch(err){
+      setSaveStatus('savedlocal', `已存本機，但端點上傳失敗 (${err?.message || err})`);
+    }
+  } else if(showAlert){
+    alert('尚未設定雲端同步，請先設定 GitHub Gist 或自訂端點。');
+  }
+}
+
+async function pullFromCloud(forceApply=false){
+  const cfg = getCloudConfig();
+  if(cfg.mode === 'gist' && cfg.token && cfg.gistId){
+    setSaveStatus('syncing', '正在檢查 GitHub Gist 雲端最新資料…');
+    try{
+      const res = await fetch(`https://api.github.com/gists/${encodeURIComponent(cfg.gistId)}?t=${Date.now()}`, {
+        headers: {
+          'Authorization': 'Bearer ' + cfg.token,
+          'Accept': 'application/vnd.github+json'
+        },
+        cache: 'no-store'
+      });
+      if(!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      const fileObj = data.files && data.files[GIST_FILENAME];
+      if(!fileObj || !fileObj.content) throw new Error('Gist 中找不到資料檔');
+      const cloudState = JSON.parse(fileObj.content);
+      const cloudTs = cloudState.updatedAt || 0;
+
+      if(forceApply || cloudTs > lastLocalUpdatedAt){
+        applyState(cloudState);
+        saveLocalOnly(cloudState);
+        buildTailTable();
+        calc();
+        setSaveStatus('saved', `☁️ 已從雲端載入最新資料 (${formatTimeShort(cloudTs)})`);
+      } else {
+        setSaveStatus('saved', `☁️ 雲端已是最新狀態 (${formatTimeShort(lastLocalUpdatedAt)})`);
+      }
+    }catch(err){
+      setSaveStatus('savedlocal', `雲端拉取失敗，使用本機資料 (${err?.message || err})`);
+    }
+  } else if(cfg.mode === 'webhook' && cfg.url){
+    setSaveStatus('syncing', '正在從雲端端點拉取最新資料…');
+    try{
+      const sep = cfg.url.includes('?') ? '&' : '?';
+      const res = await fetch(`${cfg.url}${sep}secret=${encodeURIComponent(cfg.secret || '')}&t=${Date.now()}`, {cache:'no-store'});
+      if(!res.ok) throw new Error('HTTP ' + res.status);
+      const cloudState = await res.json();
+      if(cloudState && cloudState.error) throw new Error(cloudState.error);
+      const cloudTs = cloudState.updatedAt || 0;
+      if(cloudState && (cloudState.r2Table || cloudState.twTable) && (forceApply || cloudTs > lastLocalUpdatedAt)){
+        applyState(cloudState);
+        saveLocalOnly(cloudState);
+        buildTailTable();
+        calc();
+        setSaveStatus('saved', `☁️ 已從雲端載入最新資料 (${formatTimeShort(cloudTs)})`);
+      } else {
+        setSaveStatus('saved', `☁️ 雲端已是最新狀態 (${formatTimeShort(lastLocalUpdatedAt)})`);
+      }
+    }catch(err){
+      setSaveStatus('savedlocal', `雲端拉取失敗，使用本機資料 (${err?.message || err})`);
+    }
+  }
+}
+
+// 產生含 #sync= 的跨裝置專屬網址（Hash 不會傳送到伺服器）
+function copyMagicSyncLink(){
+  const cfg = getCloudConfig();
+  if(cfg.mode === 'none' || (!cfg.gistId && !cfg.url)){
+    alert('請先啟用 GitHub Gist 或自訂端點同步，再複製專屬同步網址。');
+    return;
+  }
+  const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(cfg))));
+  const baseUrl = window.location.href.split('#')[0];
+  const magicUrl = `${baseUrl}#sync=${encoded}`;
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(magicUrl).then(() => {
+      alert('已複製「跨裝置同步專屬網址」！\n\n請貼到手機 Safari 或另一台電腦開啟並「加入書籤」，即可自動繼承同步設定並與雲端即時互通。');
+    }).catch(() => prompt('請手動複製以下跨裝置同步網址：', magicUrl));
+  } else {
+    prompt('請手動複製以下跨裝置同步網址：', magicUrl);
+  }
+}
+
+function checkHashSyncImport(){
+  try{
+    const hash = window.location.hash || '';
+    if(hash.startsWith('#sync=')){
+      const b64 = hash.slice(6);
+      const cfg = JSON.parse(decodeURIComponent(escape(atob(b64))));
+      if(cfg && cfg.mode){
+        setCloudConfig(cfg);
+        populateCloudInputs();
+        // 清除網址列上的 hash，保持畫面與網址乾淨
+        if(window.history && window.history.replaceState){
+          window.history.replaceState(null, '', window.location.pathname + window.location.search);
+        }
+        return true;
+      }
+    }
+  }catch(e){}
+  return false;
+}
+
+// JSON 匯出 / 匯入
+function exportJsonBackup(){
+  const state = collectState();
+  const blob = new Blob([JSON.stringify(state, null, 2)], {type: 'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const d = new Date();
+  const stamp = `${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`;
+  a.href = url;
+  a.download = `正2再平衡持倉備份_${stamp}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function importJsonBackup(e){
+  const f = e.target.files && e.target.files[0];
+  if(!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try{
+      const state = JSON.parse(r.result);
+      if(!state || (!state.r2Table && !state.twTable && !state.usTable)) throw new Error('無效的持倉備份格式');
+      state.updatedAt = Date.now();
+      applyState(state);
+      buildTailTable();
+      calc();
+      saveState(true);
+      alert('持倉設定檔匯入成功！');
+    }catch(err){
+      alert('JSON 匯入失敗：' + (err?.message || err));
+    }finally{
+      e.target.value = '';
+    }
+  };
+  r.readAsText(f, 'utf-8');
+}
+
+// 當手機或電腦切換回此分頁時，自動檢查雲端是否有更新
+document.addEventListener('visibilitychange', () => {
+  if(document.visibilityState === 'visible'){
+    const cfg = getCloudConfig();
+    if((cfg.mode === 'gist' && cfg.token && cfg.gistId) || (cfg.mode === 'webhook' && cfg.url)){
+      pullFromCloud(false);
+    }
+  }
+});
+
+async function initApp(){
+  const importedFromHash = checkHashSyncImport();
+  populateCloudInputs();
+
+  const saved = loadLocalFallback();
+  if(saved){
+    applyState(saved);
+    setSaveStatus('loaded');
+  } else {
+    seedTable('r2Table', seedData.r2Table, 'red');
+    seedTable('twTable', seedData.twTable);
+    seedTable('usTable', seedData.usTable);
+    setSaveStatus('fresh');
+  }
+  buildTailTable();
+  calc();
+
+  const cfg = getCloudConfig();
+  if((cfg.mode === 'gist' && cfg.token && cfg.gistId) || (cfg.mode === 'webhook' && cfg.url)){
+    await pullFromCloud(importedFromHash);
+  }
+}
+
+initApp();
+</script>
+
+</body>
+</html>
