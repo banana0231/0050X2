@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>正2再平衡計算機 V5｜跨平台雲端同步版</title>
+<title>正2再平衡計算機 V5.1｜跨平台雲端同步版</title>
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;600;700;900&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;700&display=swap');
 
@@ -787,7 +787,7 @@
 
 <header>
   <div class="header-inner">
-    <div class="eyebrow">REBALANCE WORKBENCH · 跨平台雲端同步版 · V5</div>
+    <div class="eyebrow">REBALANCE WORKBENCH · 跨平台雲端同步版 · V5.1</div>
     <h1 class="accent-pair">00631L <span class="vs">vs</span> 0050</h1>
     <p class="lede">年度再平衡計算機 — 支援電腦與手機雙向雲端同步（GitHub Gist / Google Apps Script / JSON備份）、一鍵抓取台股與美股收盤價，自動計算曝險倍數與再平衡股數。</p>
   </div>
@@ -1332,22 +1332,61 @@ function rowsToObjects(rows){if(!rows||rows.length<2)return[];const h=rows[0].ma
 function findField(obj,cands){const keys=Object.keys(obj);for(const c of cands){const k=keys.find(k=>k.trim()===c||k.trim().toLowerCase()===c.toLowerCase());if(k)return obj[k];}const f=keys.find(k=>cands.some(c=>k.includes(c)));return f?obj[f]:undefined;}
 function rowsInTables(ids){return ids.flatMap(id=>Array.from(document.querySelectorAll('#'+id+' .stock-row:not(.header-row)')));}
 
-// V5 新增：手機/電腦免下載 CSV，直接呼叫 TWSE / TPEx / TAIFEX 官方 OpenAPI 抓取最新收盤價與匯率
+// V5.1 升級：內建多層 CORS 穿透與備援機制（解決 GitHub Pages 網域下瀏覽器阻擋政府 OpenAPI 的問題）
+async function fetchJsonWithCorsFallback(targetUrl, timeoutMs = 12000){
+  const candidates = [
+    { url: targetUrl, via: '直連' },
+    { url: 'https://api.allorigins.win/raw?url=' + encodeURIComponent(targetUrl), via: 'AllOrigins中繼' },
+    { url: 'https://corsproxy.io/?url=' + encodeURIComponent(targetUrl), via: 'CorsProxy中繼' },
+    { url: 'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(targetUrl), via: 'CodeTabs中繼' }
+  ];
+  let lastErr = null;
+  for(const c of candidates){
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try{
+      const res = await fetch(c.url, { cache: 'no-store', signal: controller.signal });
+      clearTimeout(timer);
+      if(!res.ok) throw new Error('HTTP ' + res.status);
+      const text = await res.text();
+      const data = JSON.parse(text);
+      return { data, via: c.via };
+    }catch(err){
+      clearTimeout(timer);
+      lastErr = err;
+    }
+  }
+  throw lastErr || new Error('所有連線管道皆無法取得資料');
+}
+
+async function fetchYahooQuote(yahooSymbol){
+  const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yahooSymbol)}?interval=1d&range=5d`;
+  const { data } = await fetchJsonWithCorsFallback(url, 9000);
+  const result = data?.chart?.result?.[0];
+  const meta = result?.meta;
+  const closes = result?.indicators?.quote?.[0]?.close || [];
+  const validCloses = closes.filter(v => Number.isFinite(v));
+  const price = validCloses.length ? validCloses[validCloses.length - 1] : meta?.regularMarketPrice;
+  const ts = meta?.regularMarketTime;
+  const dateStr = ts ? new Date(ts * 1000).toISOString().slice(0, 10) : 'Yahoo最新';
+  if(!Number.isFinite(price)) throw new Error('無有效報價');
+  return { close: Number(price.toFixed(4)), date: dateStr };
+}
+
 async function autoFetchTWPricesAndFx(){
   const btn = document.getElementById('autoUpdateTWBtn');
   if(btn) btn.disabled = true;
-  setPriceUpdateStatus('正在連線證交所(TWSE)、櫃買中心(TPEx)與期交所匯率 OpenAPI…', 'warn');
+  setPriceUpdateStatus('正在透過 CORS 安全中繼連線證交所(TWSE)、櫃買中心(TPEx)與匯率介面…', 'warn');
 
-  let twseCount = 0, tpexCount = 0, fxUpdated = false;
+  let twseCount = 0, tpexCount = 0, yahooFallbackCount = 0, fxUpdated = false;
+  const updatedRows = new Set();
   const errors = [];
 
-  // 1. 證交所上市收盤價 OpenAPI
+  // 1. 證交所上市收盤價 OpenAPI（含 CORS 穿透）
   try {
-    const res = await fetch('https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL', {cache:'no-store'});
-    if(!res.ok) throw new Error('TWSE HTTP ' + res.status);
-    const list = await res.json();
+    const { data: list } = await fetchJsonWithCorsFallback('https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL');
     const map = new Map();
-    (list || []).forEach(o => {
+    (Array.isArray(list) ? list : []).forEach(o => {
       const code = normalizeTicker(o.Code || o['證券代號']);
       const close = parseNumberLoose(o.ClosingPrice || o['收盤價']);
       const date = o.Date || o['日期'] || 'TWSE最新';
@@ -1359,45 +1398,68 @@ async function autoFetchTWPricesAndFx(){
         const x = map.get(t);
         row.querySelector('.price-input').value = x.close;
         setRowPriceMeta(row, x.date, 'TWSE OpenAPI', 'ok');
+        updatedRows.add(row);
         twseCount++;
       }
     });
   } catch(err){
-    errors.push('上市API受限');
+    errors.push('上市API暫無回應');
   }
 
-  // 2. 櫃買中心上櫃收盤價 OpenAPI
+  // 2. 櫃買中心上櫃收盤價 OpenAPI（含 CORS 穿透）
   try {
-    const res = await fetch('https://www.tpex.org.tw/openapi/v1/tpex_mainboard_quotes', {cache:'no-store'});
-    if(!res.ok) throw new Error('TPEx HTTP ' + res.status);
-    const list = await res.json();
+    const { data: list } = await fetchJsonWithCorsFallback('https://www.tpex.org.tw/openapi/v1/tpex_mainboard_quotes');
     const map = new Map();
-    (list || []).forEach(o => {
+    (Array.isArray(list) ? list : []).forEach(o => {
       const code = normalizeTicker(o.SecuritiesCompanyCode || o['代號']);
       const close = parseNumberLoose(o.Close || o['收盤']);
       const date = o.Date || o['資料日期'] || 'TPEx最新';
       if(code && Number.isFinite(close)) map.set(code, {close, date});
     });
     rowsInTables(['twTable']).forEach(row => {
+      if(updatedRows.has(row)) return;
       const t = normalizeTicker(row.querySelector('.ticker-input').value);
       if(t && map.has(t)){
         const x = map.get(t);
         row.querySelector('.price-input').value = x.close;
         setRowPriceMeta(row, x.date, 'TPEx OpenAPI', 'ok');
+        updatedRows.add(row);
         tpexCount++;
       }
     });
   } catch(err){
-    errors.push('上櫃API受限');
+    errors.push('上櫃API暫無回應');
   }
 
-  // 3. 期交所每日外幣參考匯率 OpenAPI
+  // 2.5 若仍有未更新的台股標的，自動用 Yahoo Finance (.TW / .TWO) 補齊
+  const remainingTwRows = rowsInTables(['r2Table','twTable']).filter(row => {
+    const t = normalizeTicker(row.querySelector('.ticker-input').value);
+    return t && !updatedRows.has(row);
+  });
+  for(const row of remainingTwRows){
+    const t = normalizeTicker(row.querySelector('.ticker-input').value);
+    try{
+      const q = await fetchYahooQuote(t + '.TW');
+      row.querySelector('.price-input').value = q.close;
+      setRowPriceMeta(row, q.date, 'Yahoo TW', 'ok');
+      updatedRows.add(row);
+      yahooFallbackCount++;
+    }catch(_){
+      try{
+        const q2 = await fetchYahooQuote(t + '.TWO');
+        row.querySelector('.price-input').value = q2.close;
+        setRowPriceMeta(row, q2.date, 'Yahoo TWO', 'ok');
+        updatedRows.add(row);
+        yahooFallbackCount++;
+      }catch(__){}
+    }
+  }
+
+  // 3. 期交所每日外幣參考匯率 OpenAPI（失敗時自動改抓 Open ER-API 即時匯率）
   try {
-    const res = await fetch('https://openapi.taifex.com.tw/v1/DailyForeignExchangeRates', {cache:'no-store'});
-    if(!res.ok) throw new Error('FX HTTP ' + res.status);
-    const list = await res.json();
+    const { data: list } = await fetchJsonWithCorsFallback('https://openapi.taifex.com.tw/v1/DailyForeignExchangeRates');
     let best = null;
-    (list || []).forEach(o => {
+    (Array.isArray(list) ? list : []).forEach(o => {
       const date = o.Date || o['日期'];
       const rate = parseNumberLoose(o['USD/NTD'] || o['美元／新台幣']);
       if(date && Number.isFinite(rate)){
@@ -1406,22 +1468,42 @@ async function autoFetchTWPricesAndFx(){
     });
     if(best){
       document.getElementById('fxRate').value = best.rate.toFixed(3);
-      setFxMeta(`${best.date} · 每日外幣參考匯率 USD/TWD ${best.rate.toFixed(3)}`, 'ok');
+      setFxMeta(`${best.date} · 期交所參考匯率 USD/TWD ${best.rate.toFixed(3)}`, 'ok');
       fxUpdated = true;
     }
-  } catch(err){
-    errors.push('匯率API受限');
+  } catch(_){}
+
+  if(!fxUpdated){
+    try{
+      const res = await fetch('https://open.er-api.com/v6/latest/USD', {cache:'no-store'});
+      if(res.ok){
+        const d = await res.json();
+        const rate = parseNumberLoose(d?.rates?.TWD);
+        if(Number.isFinite(rate)){
+          const day = new Date().toISOString().slice(0,10);
+          document.getElementById('fxRate').value = rate.toFixed(3);
+          setFxMeta(`${day} · 國際即時匯率 USD/TWD ${rate.toFixed(3)}`, 'ok');
+          fxUpdated = true;
+        }
+      }
+    }catch(__){
+      errors.push('匯率更新失敗');
+    }
   }
 
   calc();
   saveState();
 
-  const totalUpdated = twseCount + tpexCount;
+  const totalUpdated = twseCount + tpexCount + yahooFallbackCount;
   if(totalUpdated > 0 || fxUpdated){
-    const extra = errors.length ? `（部分受瀏覽器CORS限制：${errors.join('、')}，可改用右側CSV匯入）` : '';
-    setPriceUpdateStatus(`一鍵更新完成：上市 ${twseCount} 檔、上櫃 ${tpexCount} 檔${fxUpdated ? '、匯率已同步' : ''}。${extra}`, errors.length ? 'warn' : 'ok');
+    const parts = [];
+    if(twseCount) parts.push(`上市 ${twseCount} 檔`);
+    if(tpexCount) parts.push(`上櫃 ${tpexCount} 檔`);
+    if(yahooFallbackCount) parts.push(`備援報價 ${yahooFallbackCount} 檔`);
+    if(fxUpdated) parts.push('USD/TWD 匯率已更新');
+    setPriceUpdateStatus(`一鍵更新完成：${parts.join('、')}（已自動同步雲端）。`, 'ok');
   } else {
-    setPriceUpdateStatus(`目前網路環境限制直接呼叫政府 OpenAPI（${errors.join('、')}），請改用「匯入上市CSV / 上櫃CSV / 匯率CSV」。`, 'warn');
+    setPriceUpdateStatus(`目前中繼節點暫時忙碌（${errors.join('、')}），請稍後再試或改用 CSV 匯入。`, 'warn');
   }
   if(btn) btn.disabled = false;
 }
@@ -1437,7 +1519,60 @@ function isCompletedUSRegularClose(d){const n=getNYParts();if(d<n.date)return tr
 function pickLatestCompletedDailyClose(ts){for(const d of Object.keys(ts||{}).sort().reverse()){if(!isCompletedUSRegularClose(d))continue;const c=parseNumberLoose(ts[d]['4. close']??ts[d].close);if(Number.isFinite(c))return{date:d,close:c};}return null;}
 function sleep(ms){return new Promise(r=>setTimeout(r,ms));}
 function alphaVantageErrorMessage(data){const raw=data?.Note||data?.Information||data?.['Error Message']||'';if(!raw)return'';if(String(raw).toLowerCase().match(/rate|frequency|limit/))return'API頻率/額度限制：'+raw;if(String(raw).toLowerCase().includes('invalid'))return'代號或API呼叫無效：'+raw;return raw;}
-async function updateUSClosePricesAlphaVantage(){const btn=document.getElementById('updateUSBtn');if(btn)btn.disabled=true;const key=(document.getElementById('alphaVantageKey')?.value||'').trim();if(!key){setPriceUpdateStatus('請先輸入 Alpha Vantage API Key。','err');if(btn)btn.disabled=false;return;}const rows=rowsInTables(['usTable']).filter(r=>normalizeTicker(r.querySelector('.ticker-input').value));let updated=0,failed=0;for(let i=0;i<rows.length;i++){const row=rows[i],sym=normalizeTicker(row.querySelector('.ticker-input').value);try{const res=await fetch(`https://www.alphavantage.co/query?function=TIME_SERIES_DAILY&symbol=${encodeURIComponent(sym)}&outputsize=compact&apikey=${encodeURIComponent(key)}`,{cache:'no-store'});if(!res.ok)throw new Error('HTTP '+res.status);const data=await res.json();const er=alphaVantageErrorMessage(data);if(er)throw new Error(er);const picked=pickLatestCompletedDailyClose(data['Time Series (Daily)']);if(!picked)throw new Error('找不到已完成交易日 close');row.querySelector('.price-input').value=picked.close;setRowPriceMeta(row,picked.date,'Alpha Vantage TIME_SERIES_DAILY','ok');updated++;}catch(err){failed++;setRowPriceMeta(row,'未更新',String(err?.message||err).slice(0,80),'err');}calc();saveState();setPriceUpdateStatus(`美股更新進度：${i+1}/${rows.length}，已更新 ${updated}，失敗 ${failed}${i<rows.length-1?'；等待13秒後更新下一檔':''}。`,failed?'warn':'ok');if(i<rows.length-1)await sleep(13000);}setPriceUpdateStatus(`美股收盤價更新完成：更新 ${updated}/${rows.length} 筆，失敗 ${failed} 筆。`,failed?'warn':'ok');if(btn)btn.disabled=false;}
+async function updateUSClosePricesAlphaVantage(){
+  const btn = document.getElementById('updateUSBtn');
+  if(btn) btn.disabled = true;
+  const key = (document.getElementById('alphaVantageKey')?.value || '').trim();
+  const rows = rowsInTables(['usTable']).filter(r => normalizeTicker(r.querySelector('.ticker-input').value));
+  let updated = 0, failed = 0, useYahooOnly = !key;
+
+  for(let i = 0; i < rows.length; i++){
+    const row = rows[i];
+    const sym = normalizeTicker(row.querySelector('.ticker-input').value);
+    let done = false;
+
+    if(!useYahooOnly){
+      try{
+        const res = await fetch(`https://www.alphavantage.co/query?function=TIME_SERIES_DAILY&symbol=${encodeURIComponent(sym)}&outputsize=compact&apikey=${encodeURIComponent(key)}`, {cache:'no-store'});
+        if(!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        const er = alphaVantageErrorMessage(data);
+        if(er){
+          if(er.includes('限制')) useYahooOnly = true;
+          throw new Error(er);
+        }
+        const picked = pickLatestCompletedDailyClose(data['Time Series (Daily)']);
+        if(!picked) throw new Error('找不到已完成交易日 close');
+        row.querySelector('.price-input').value = picked.close;
+        setRowPriceMeta(row, picked.date, 'Alpha Vantage', 'ok');
+        updated++;
+        done = true;
+      }catch(_){}
+    }
+
+    if(!done){
+      try{
+        const yq = await fetchYahooQuote(sym);
+        row.querySelector('.price-input').value = yq.close;
+        setRowPriceMeta(row, yq.date, 'Yahoo Finance', 'ok');
+        updated++;
+        done = true;
+      }catch(err){
+        failed++;
+        setRowPriceMeta(row, '未更新', String(err?.message || err).slice(0, 60), 'err');
+      }
+    }
+
+    calc();
+    saveState();
+    const waitAV = (!useYahooOnly && i < rows.length - 1);
+    setPriceUpdateStatus(`美股更新進度：${i+1}/${rows.length}，已更新 ${updated}，失敗 ${failed}${waitAV ? '；等待13秒後更新下一檔' : ''}。`, failed ? 'warn' : 'ok');
+    if(waitAV) await sleep(13000);
+  }
+
+  setPriceUpdateStatus(`美股收盤價更新完成：更新 ${updated}/${rows.length} 筆，失敗 ${failed} 筆（已自動同步雲端）。`, failed ? 'warn' : 'ok');
+  if(btn) btn.disabled = false;
+}
 
 function buildTailTable(){
   const drops = [10,20,30,40,50];
